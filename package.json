@@ -1,0 +1,23 @@
+{
+  "name": "survival-games",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SURVIVAL GAMES : L'Arène — jeu de survie multijoueur .io en pixel art",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:client": "vite --config client/vite.config.ts",
+    "dev:server": "tsx watch server/index.ts",
+    "build": "npm run build:client && npm run build:server",
+    "build:client": "vite build --config client/vite.config.ts",
+    "build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --target=node20 --outfile=dist/server.js --packages=external",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "sim": "tsx server/sim.ts",
+    "bots:load": "tsx server/load.ts"
+  }
+}
