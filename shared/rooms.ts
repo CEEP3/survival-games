@@ -1,8 +1,14 @@
 // Salons : Partie Rapide (matchmaking) et Salons Privés (code à 5 lettres).
-import { randomBytes } from 'node:crypto';
-import { MatchHost, tickStats } from '@shared/host';
-import { CONFIG, DIFFICULTIES, MAX_TRIBUTES, TICK_RATE } from '@shared/config';
-import type { ClientMsg, LobbySettings, Profile, ServerMsg, StatLine } from '@shared/protocol';
+// Sans dépendance Node ni DOM : tourne sur le serveur ET dans le navigateur de l'hôte d'un salon pair à pair.
+import { MatchHost, tickStats } from './host';
+import { CONFIG, DIFFICULTIES, MAX_TRIBUTES, TICK_RATE } from './config';
+import type { ClientMsg, LobbySettings, Profile, ServerMsg, StatLine } from './protocol';
+
+function randomHex(bytes: number): string {
+  const a = new Uint8Array(bytes);
+  globalThis.crypto.getRandomValues(a);
+  return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 export interface LeaderEntry {
   name: string;
@@ -13,11 +19,11 @@ export interface LeaderEntry {
   best: number;
   at: number;
 }
-import { decodeInput } from '@shared/protocol';
-import { makeBotSetups } from '@shared/sim/setup';
-import { randomSeed } from '@shared/rng';
-import { sanitizeName } from '@shared/names';
-import type { PlayerSetup } from '@shared/sim/types';
+import { decodeInput } from './protocol';
+import { makeBotSetups } from './sim/setup';
+import { randomSeed } from './rng';
+import { sanitizeName } from './names';
+import type { PlayerSetup } from './sim/types';
 
 export interface Conn {
   send(data: string | ArrayBuffer): void;
@@ -25,8 +31,8 @@ export interface Conn {
 }
 
 export class Session {
-  id = randomBytes(6).toString('hex');
-  token = randomBytes(12).toString('hex');
+  id = randomHex(6);
+  token = randomHex(12);
   profile: Profile | null = null;
   room: Room | null = null;
   tribute = -1;
@@ -46,7 +52,7 @@ export class Room {
   players: Session[] = [];
   host: MatchHost | null = null;
   hostSession: Session | null = null;
-  settings: LobbySettings = { bots: 11, difficulty: 'normal', arcade: false };
+  settings: LobbySettings = { bots: 11, difficulty: 'easy', arcade: false };
   queueStart = 0;
   private loop: ReturnType<typeof setTimeout> | null = null;
   constructor(
@@ -278,7 +284,11 @@ export class RoomManager {
     this.worstTick = Math.max(this.worstTick, ms);
   }
 
+  /** Code imposé pour le prochain salon privé (salon pair à pair : le code de mise en relation). */
+  fixedCode: string | null = null;
+
   newCode(): string {
+    if (this.fixedCode && !this.rooms.has(this.fixedCode)) return this.fixedCode;
     for (;;) {
       let c = '';
       for (let i = 0; i < 5; i++) c += LETTERS[Math.floor(Math.random() * LETTERS.length)];

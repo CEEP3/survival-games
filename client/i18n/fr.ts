@@ -13,7 +13,7 @@ export const fr = {
     district: (n: number) => `District ${n}`,
     soloHint: '1 Tribut contre 11 bots — fonctionne hors ligne',
     offline: 'Serveur injoignable : le mode Solo reste disponible.',
-    staticNote: 'Version web : mode Solo. Le multijoueur demande le serveur du jeu (voir le README).',
+    staticNote: 'Version web : Solo et Salon privé entre amis (lien d’invitation). La Partie rapide demande le serveur du jeu.',
   },
   board: {
     title: 'CLASSEMENT',
@@ -80,7 +80,9 @@ export const fr = {
     host: 'Héberger',
     join: 'Rejoindre',
     code: 'Code du salon',
-    codePlaceholder: 'ABCDE',
+    codePlaceholder: 'CODE',
+    badCode: 'Le code d’un salon fait 4 lettres.',
+    connecting: 'Connexion en cours…',
     copy: 'Copier le lien',
     copied: 'Lien copié !',
     players: 'Tributs',
@@ -206,6 +208,11 @@ export const fr = {
   errors: {
     disconnected: 'Connexion au serveur perdue.',
     noServer: 'Impossible de joindre le serveur. Essayez le mode Solo.',
+    hostLeft: 'La connexion avec l’hôte du salon est perdue.',
+    noHost: 'Aucun salon ouvert avec ce code. Vérifiez le code, ou demandez à l’hôte de rouvrir le salon.',
+    p2pFailed: 'Connexion directe impossible avec l’hôte (réseau trop restrictif, par ex. certains réseaux mobiles ou d’entreprise). Essayez un autre réseau.',
+    signalDown: 'Le service de mise en relation est injoignable. Réessayez dans un instant.',
+    signalMissing: 'La table de mise en relation est absente de Supabase (voir le README).',
   },
 };
 

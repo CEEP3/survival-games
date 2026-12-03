@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { RoomManager } from './rooms';
+import { RoomManager } from '@shared/rooms';
 import type { ClientMsg } from '@shared/protocol';
 
 const PORT = Number(process.env.PORT) || 3000;

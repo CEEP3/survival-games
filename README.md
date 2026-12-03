@@ -5,9 +5,13 @@ Douze Tributs se réveillent sur leur piédestal autour de la Corne d'Abondance,
 procéduralement. Au gong, chacun choisit : foncer vers les armes de la Corne ou fuir vers les biomes. La zone se
 resserre, les Organisateurs multiplient les surprises… et seul le dernier debout gagne.
 
-- **Solo** contre 11 bots, entièrement dans le navigateur (fonctionne hors ligne).
-- **Partie rapide** : matchmaking automatique, les places libres sont complétées par des bots.
-- **Salon privé** : code de 5 lettres ou lien `?room=CODE` à partager, réglages de l'hôte, chat de salon.
+- **Solo** contre 11 bots, entièrement dans le navigateur (fonctionne hors ligne), avec 4 niveaux de bots au
+  choix : Débutant, Facile, Normale, Difficile.
+- **Partie rapide** : matchmaking automatique, les places libres sont complétées par des bots (serveur de jeu).
+- **Salon privé** : code ou lien `?room=CODE` à partager, réglages de l'hôte, chat de salon. Fonctionne aussi sur
+  la version web gratuite (GitHub Pages), sans serveur de jeu : voir « Salon privé sans serveur ».
+
+Version en ligne : <https://ceep3.github.io/survival-games/>
 
 Tout le pixel art est dessiné par le code et tous les sons sont synthétisés en direct (Web Audio) : le projet ne
 contient aucune image ni aucun fichier audio.
@@ -169,6 +173,24 @@ docker run -p 3000:3000 survival-games
 
 L'image (Node 22 Alpine, multi-étapes) ne contient que `dist/` et `ws`, tourne en utilisateur non root et déclare
 un `HEALTHCHECK` sur `/health`.
+
+### Salon privé sans serveur (version GitHub Pages)
+
+La version statique (`VITE_STATIC=1`, déployée par `.github/workflows/pages.yml`) n'a pas de serveur de jeu. Les
+salons privés y fonctionnent **en pair à pair** :
+
+1. L'hôte clique sur **Héberger** : son navigateur fait tourner la logique du serveur (`shared/rooms.ts`, la même
+   que sur le serveur Node) dans un Web Worker, et reçoit un code de 4 lettres.
+2. Il partage le lien `https://…/survival-games/?room=CODE`. L'invité qui l'ouvre envoie une demande d'entrée.
+3. La mise en relation (offre et réponse WebRTC, 3 messages) passe par la table `ricochet_messages` du projet
+   Supabase de Ricochet, interrogée toutes les secondes. Aucune installation supplémentaire.
+4. Ensuite tout circule directement entre navigateurs (canal de données WebRTC fiable et ordonné).
+
+Limites : jusqu'à 12 joueurs ; la partie s'arrête si l'hôte ferme son onglet ; une connexion directe peut échouer
+sur certains réseaux très restrictifs (certains réseaux mobiles ou d'entreprise), faute de serveur relais (TURN).
+Pour tester en local sans Supabase : `?p2p&signal=local` (mise en relation entre onglets du même navigateur).
+
+Si la table venait à manquer, le script `supabase.sql` du dépôt Ricochet la recrée (Supabase → SQL Editor → Run).
 
 ### Render
 

@@ -861,8 +861,10 @@ export class WorldRenderer {
   }
 
   destroy() {
+    // textures des morceaux de sol relevées avant : détruire les sprites remet leur texture à null
+    const tex = [...this.chunks.values()].map((s) => s.texture);
     this.root.destroy({ children: true });
-    for (const s of this.chunks.values()) s.texture.destroy(true);
+    for (const t of tex) t?.destroy(true);
   }
 }
 

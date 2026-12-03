@@ -3,7 +3,7 @@ import type { ClientMsg, Profile, ServerMsg } from '@shared/protocol';
 import { sessionGet, sessionSet } from '../settings';
 
 export interface Transport {
-  readonly kind: 'ws' | 'worker';
+  readonly kind: 'ws' | 'worker' | 'p2p';
   sendJson(msg: ClientMsg): void;
   sendBinary(buf: ArrayBuffer): void;
   onJson: (msg: ServerMsg) => void;

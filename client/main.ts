@@ -7,6 +7,8 @@ import { openDressing } from './ui/dressing';
 import { prefs, playerName } from './settings';
 import { unlockAudio, music, sfx } from './audio/synth';
 import { WsTransport, WorkerTransport, type Transport } from './net/transport';
+import { P2PError, P2PGuestTransport, P2PHostTransport } from './net/p2p';
+import { P2P_CODE_LENGTH, SignalError } from './net/signal';
 import type { Profile, ServerMsg } from '@shared/protocol';
 import { randomSeed } from '@shared/rng';
 import type { Difficulty } from '@shared/config';
@@ -16,11 +18,15 @@ const ui = document.getElementById('ui')!;
 let menuEl: HTMLElement | null = null;
 let title: TitleScene | null = null;
 let ws: WsTransport | null = null;
+let p2p: P2PHostTransport | P2PGuestTransport | null = null;
+// salons privés en pair à pair quand il n'y a pas de serveur de jeu (version web)
+const p2pEnabled = !!import.meta.env.VITE_STATIC || new URLSearchParams(location.search).has('p2p');
 let offline = false;
 let inGame = false;
 // paramètres d'URL lus une fois au chargement (l'URL est nettoyée ensuite)
 const QUERY = new URLSearchParams(location.search);
 if (QUERY.has('debug')) (window as any).__debug = true;
+if (QUERY.get('signal') === 'local') (window as any).__localSignal = true;
 
 function profile(): Profile {
   return { name: playerName(), district: prefs.district, appearance: prefs.appearance };
@@ -54,6 +60,7 @@ function showMenu() {
         }),
     },
     offline,
+    p2pEnabled,
   );
   ui.append(menuEl, h('div', { class: 'version' }, 'v' + __APP_VERSION__));
   // réserver la place du menu dans le paysage
@@ -77,6 +84,7 @@ async function enterGame(t: Transport, start: Extract<ServerMsg, { t: 'start' }>
     onExit: () => {
       t.close?.call(t);
       if (t === ws) ws = null;
+      if (t === p2p) p2p = null;
       showMenu();
     },
     onReplay: replay,
@@ -121,6 +129,11 @@ async function startQuick() {
 
 async function startPrivate(code?: string) {
   unlockAudio();
+  if (offline) {
+    if (p2pEnabled) startPrivateP2P(code);
+    else toast(fr.errors.noServer);
+    return;
+  }
   let conn: WsTransport;
   try {
     conn = await ensureWs();
@@ -142,21 +155,86 @@ async function startPrivate(code?: string) {
     },
     code,
   );
+  wireLobby(conn, modal, () => startPrivate(modal.code() ?? undefined));
+}
+
+function wireLobby(conn: Transport, modal: ReturnType<typeof openPrivate>, replay: () => void) {
   conn.onJson = (msg) => {
     if (msg.t === 'lobby') modal.lobby(msg);
     else if (msg.t === 'chat') modal.chat(msg.from, msg.text, msg.channel);
     else if (msg.t === 'error') modal.error(msg.msg);
     else if (msg.t === 'start') {
-      const roomCode = modal.code() ?? undefined;
       enterGame(conn, msg, () => {
         // Rejouer : revenir dans le même salon
         showMenu();
-        startPrivate(roomCode);
+        replay();
       });
     }
   };
-  conn.onClose = () => modal.error(fr.errors.disconnected);
+  conn.onClose = () => modal.error(conn.kind === 'p2p' ? fr.errors.hostLeft : fr.errors.disconnected);
 }
+
+/** Salon privé sans serveur de jeu : l'hôte héberge la partie dans son navigateur (voir net/p2p.ts). */
+function startPrivateP2P(code?: string) {
+  // salon déjà ouvert (retour de partie avec « Rejouer ») : on le rouvre tel quel
+  const reuse = p2p && p2p.open ? p2p : null;
+  let busy = false;
+  const modal = openPrivate(
+    {
+      host: () => connect(() => P2PHostTransport.create(profile()), (t) => t.sendJson({ t: 'host' })),
+      join: (c) => {
+        const clean = c.toUpperCase().replace(/[^A-Z]/g, '');
+        if (clean.length !== P2P_CODE_LENGTH) return modal.error(fr.lobby.badCode);
+        connect(() => P2PGuestTransport.connect(clean, profile()), (t) => t.sendJson({ t: 'join', code: clean }));
+      },
+      settings: (s) => p2p?.sendJson({ t: 'settings', settings: s }),
+      start: () => p2p?.sendJson({ t: 'start' }),
+      chat: (text) => p2p?.sendJson({ t: 'chat', text }),
+      leave: () => {
+        if (!inGame) {
+          p2p?.close();
+          p2p = null;
+          busy = false;
+        }
+        if (history.replaceState) history.replaceState(null, '', location.pathname);
+      },
+    },
+    reuse ? undefined : code,
+  );
+  const replay = () => startPrivateP2P();
+  async function connect(open: () => Promise<P2PHostTransport | P2PGuestTransport>, then: (t: Transport) => void) {
+    if (busy) return;
+    busy = true;
+    modal.status(fr.lobby.connecting);
+    try {
+      const t = await open();
+      if (!modal.isOpen()) {
+        t.close();
+        return;
+      }
+      p2p = t;
+      wireLobby(t, modal, replay);
+      modal.status('');
+      then(t);
+    } catch (e) {
+      busy = false;
+      modal.status('');
+      modal.error(
+        e instanceof SignalError
+          ? e.kind === 'missing' ? fr.errors.signalMissing : fr.errors.signalDown
+          : e instanceof P2PError && e.kind === 'nohost' ? fr.errors.noHost : fr.errors.p2pFailed,
+      );
+    }
+  }
+  if (reuse) {
+    busy = true;
+    wireLobby(reuse, modal, replay);
+    reuse.sendJson({ t: 'profile', profile: profile() });
+  }
+}
+
+// fermeture de l'onglet : prévenir tout de suite les autres navigateurs du salon
+window.addEventListener('pagehide', () => p2p?.close());
 
 async function boot() {
   installFrames();
@@ -185,7 +263,7 @@ async function boot() {
   window.addEventListener('pointerdown', unlock);
   window.addEventListener('keydown', unlock);
   const room = QUERY.get('room');
-  if (room && !offline) startPrivate(room.toUpperCase());
+  if (room && (!offline || p2pEnabled)) startPrivate(room.toUpperCase());
   void sfx;
 }
 

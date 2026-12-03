@@ -20,7 +20,7 @@ export interface MenuActions {
 
 const hex = (c: number) => css(c);
 
-export function buildMenu(actions: MenuActions, offline: boolean): HTMLElement {
+export function buildMenu(actions: MenuActions, offline: boolean, p2p = false): HTMLElement {
   const click = (fn: () => void) => () => {
     sfx('ui');
     fn();
@@ -36,7 +36,7 @@ export function buildMenu(actions: MenuActions, offline: boolean): HTMLElement {
   grid.children[0].setAttribute('title', fr.menu.soloHint);
   if (offline) {
     (grid.children[1] as HTMLButtonElement).disabled = true;
-    (grid.children[2] as HTMLButtonElement).disabled = true;
+    if (!p2p) (grid.children[2] as HTMLButtonElement).disabled = true;
   }
 
   const portrait = portraitCanvas(prefs.appearance, prefs.district, 3);
@@ -311,7 +311,15 @@ export interface LobbyHandlers {
 export function openPrivate(hd: LobbyHandlers, initialCode?: string) {
   const L = fr.lobby;
   const body = h('div', {});
-  const m = openModal(L.title, body, { onClose: () => hd.leave(), wide: false });
+  let open = true;
+  const m = openModal(L.title, body, {
+    onClose: () => {
+      open = false;
+      hd.leave();
+    },
+    wide: false,
+  });
+  const statusEl = h('div', { class: 'center muted', style: 'min-height:1.4em;margin-top:6px' }, '');
   const chatLog = h('div', { class: 'chat-log inset' });
   let lobbyEl: HTMLElement | null = null;
 
@@ -328,6 +336,7 @@ export function openPrivate(hd: LobbyHandlers, initialCode?: string) {
     h('div', { class: 'center muted' }, '— ou —'),
     h('div', { class: 'gap' }),
     h('div', { class: 'row', style: 'justify-content:center' }, h('div', { class: 'inset' }, codeInput), btn(L.join, () => hd.join(codeInput.value))),
+    statusEl,
   );
   body.append(choose);
 
@@ -422,6 +431,10 @@ export function openPrivate(hd: LobbyHandlers, initialCode?: string) {
     close: () => closeModal(m.el),
     lobby: renderLobby,
     code: () => currentCode,
+    isOpen: () => open,
+    status(text: string) {
+      statusEl.textContent = text;
+    },
     chat(from: string, text: string, channel: string) {
       const line = h('div', {}, channel === 'system' ? h('span', { class: 'sys' }, text) : h('span', {}, h('span', { class: 'from' }, from + ' : '), text));
       chatLog.append(line);

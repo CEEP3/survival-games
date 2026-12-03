@@ -72,3 +72,11 @@ Points non précisés dans le cahier des charges, et choix retenus (les plus sim
   restent nombreux et coordonnés). Le multiplicateur `dmgVsHuman` ne s'applique qu'aux coups d'un bot sur un
   humain : les combats entre bots, donc la durée des parties et l'équilibrage mesuré par `npm run sim`, ne changent
   pas. Le Solo démarre en Facile par défaut, Normale restant le niveau de référence des parties en ligne.
+- **Multijoueur gratuit sans serveur** : GitHub Pages ne sert que des fichiers. Plutôt que de faire tourner la
+  partie dans Supabase (pas de calcul en continu possible gratuitement), le navigateur de l'hôte devient le serveur :
+  il exécute `RoomManager` tel quel dans un Worker. Supabase ne sert qu'à la mise en relation, par la même table
+  et le même principe de lecture périodique que Ricochet (aucune installation, quelques requêtes par connexion).
+  Les invités ne lisent la table que pendant la connexion ; l'hôte la lit toutes les secondes tant que son salon
+  est ouvert. Canal WebRTC fiable et ordonné : les snapshots contiennent des différentiels d'objets au sol qui ne
+  doivent pas être perdus, et la latence supplémentaire est négligeable à 12 joueurs. Pas de serveur TURN gratuit
+  fiable : sur un réseau qui bloque les connexions directes, l'invité reçoit un message explicite.

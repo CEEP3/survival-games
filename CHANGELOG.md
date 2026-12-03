@@ -130,3 +130,14 @@
   salons privés.
 - Chaque niveau règle la précision, le temps de réaction, la prudence et un multiplicateur des dégâts infligés
   par un bot à un joueur humain (×0,45 / ×0,7 / ×1 / ×1,15). « Rejouer » garde le niveau choisi.
+
+## Après mise en ligne — salons privés gratuits (pair à pair)
+- **Salon privé sur la version web** (GitHub Pages), sans serveur de jeu : l'hôte héberge la partie dans son
+  navigateur, les invités le rejoignent avec un code de 4 lettres ou le lien d'invitation `?room=CODE`.
+- La logique des salons (`server/rooms.ts` → `shared/rooms.ts`) ne dépend plus de Node : la même tourne sur le
+  serveur et dans le Worker de l'hôte (`client/net/room.worker.ts`).
+- Connexion WebRTC directe entre navigateurs (`client/net/p2p.ts`) ; mise en relation par la table Supabase de
+  Ricochet (`client/net/signal.ts`). Départ de l'hôte détecté : les invités reviennent au menu avec un message.
+- « Rejouer » garde la connexion au salon pair à pair. Les salons privés démarrent avec des bots en Facile.
+- Correctif : quitter une partie pouvait lever une erreur en libérant les textures du sol.
+- Testé dans Chromium : deux onglets, salon, chat, partie lancée, déplacements de l'invité, départ de l'hôte.

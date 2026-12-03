@@ -125,6 +125,9 @@ export class GameSession implements Scene {
         toast(fr.errors.disconnected);
         this.exit();
       }
+    } else if (this.t.kind === 'p2p') {
+      toast(fr.errors.hostLeft, 6000);
+      this.exit();
     }
   }
 
@@ -299,7 +302,7 @@ export class GameSession implements Scene {
         this.sponsor();
         return true;
       }
-      if (code === 'Enter' && this.t.kind === 'ws') {
+      if (code === 'Enter' && this.t.kind !== 'worker') {
         this.openChat();
         return true;
       }
@@ -464,7 +467,8 @@ export class GameSession implements Scene {
     this.t.onJson = () => {};
     this.t.onClose = () => {};
     if (toMenu) this.cb.onExit();
-    else this.t.close();
+    // salon pair à pair : la connexion à l'hôte (ou le salon hébergé) est gardée pour rejouer
+    else if (this.t.kind !== 'p2p') this.t.close();
   }
 
   // ---------------------------------------------------------------------------
