@@ -45,7 +45,7 @@ export class MatchHost {
   ) {
     this.game = new Game(settings, setups);
     this.roster = this.game.tributes.map((t) => ({
-      id: t.id, name: t.name, district: t.district, appearance: t.appearance, isBot: t.isBot,
+      id: t.id, name: t.name, district: t.district, appearance: t.appearance, isBot: t.isBot, skins: t.skins,
     }));
   }
 
@@ -63,7 +63,7 @@ export class MatchHost {
     const opened: number[] = [];
     this.game.chestOpen.forEach((v, i) => v && opened.push(i));
     this.sendJson(c, {
-      t: 'start', mode: this.mode, seed: this.game.settings.seed, you: tribute, arcade: this.game.settings.arcade, arena: this.game.map.arena,
+      t: 'start', mode: this.mode, seed: this.game.settings.seed, you: tribute, arcade: this.game.settings.arcade, arena: this.game.map.arena, difficulty: this.game.settings.difficulty,
       roster: this.roster, opened, objs: this.objs, time: this.game.time,
     });
     return c;
@@ -240,7 +240,7 @@ export class MatchHost {
     const evs: GameEvent[] = [];
     for (const e of events) {
       if (GLOBAL_EVENTS.has(e.t)) {
-        if (e.t === 'cannon' && !spectator && e.victim !== c.tribute && e.killer >= 0) evs.push({ ...e, killer: -9 });
+        if (e.t === 'cannon' && !spectator && e.victim !== c.tribute && e.killer >= 0 && e.killer !== c.tribute) evs.push({ ...e, killer: -9 });
         else evs.push(e);
       } else if ('x' in e && inBox(e.x, e.y, 4 * TILE)) evs.push(e);
     }

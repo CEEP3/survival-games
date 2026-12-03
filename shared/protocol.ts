@@ -11,6 +11,8 @@ export interface Profile {
   name: string;
   district: number;
   appearance: Appearance;
+  /** skin de chaque arme (indexé par id d'objet) */
+  skins?: number[];
 }
 
 export interface LobbySettings {
@@ -27,6 +29,7 @@ export interface RosterEntry {
   district: number;
   appearance: Appearance;
   isBot: boolean;
+  skins?: number[];
 }
 
 export type GameMode = 'solo' | 'quick' | 'private';
@@ -74,6 +77,7 @@ export type ServerMsg =
       you: number;
       arcade: boolean;
       arena: ArenaSize;
+      difficulty: Difficulty;
       roster: RosterEntry[];
       opened: number[];
       objs: [number, number, number][];

@@ -69,6 +69,7 @@ export interface Tribute extends MoveState {
   district: number; // 0..11
   appearance: Appearance;
   isBot: boolean;
+  skins?: number[];
   profile: BotProfile;
   aim: number;
   alive: boolean;
@@ -184,6 +185,8 @@ export interface PlayerSetup {
   appearance: Appearance;
   isBot: boolean;
   profile?: BotProfile;
+  /** skin de chaque arme (indexé par id d'objet), purement visuel */
+  skins?: number[];
 }
 
 export interface MatchSettings {

@@ -66,8 +66,10 @@ Puis <http://localhost:3000>. Le port se règle avec la variable `PORT`.
 
 La disposition AZERTY/QWERTY se choisit dans **Options** (AZERTY par défaut si le navigateur est en français).
 
-**Sur téléphone ou tablette** (en paysage) : joystick gauche pour se déplacer (poussé à fond pour courir),
-joystick droit pour viser (poussé loin pour attaquer), boutons Esquive, Action, Lancer et Objet suivant.
+**Sur téléphone ou tablette** (en paysage) : joystick à gauche pour se déplacer (poussé à fond pour courir) ;
+à droite, gros bouton **Attaque** (maintenir ; visée automatique sur l'ennemi le plus proche, ou glisser depuis
+le bouton pour viser), entouré de **Action** (Ramasser / Ouvrir / Boire), **Esquive**, **Lancer**, **Objet ▸**
+et **Lâcher**.
 
 ## Règles
 
@@ -86,6 +88,11 @@ joystick droit pour viser (poussé loin pour attaquer), boutons Esquive, Action,
 - **Organisateurs** : festin à la Corne, mur de feu, brume toxique, meute de créatures, éruption, blizzard, colis
   de sponsors parachutés.
 - **Canon** : chaque élimination est annoncée ; le nom du tueur reste secret pour les Tributs encore en vie.
+- **Progression** (bouton NIV du menu) : chaque partie rapporte de l'XP (participation, éliminations, place,
+  victoire ; × difficulté des bots). Les niveaux, les victoires (à partir de 4 Tributs) et les éliminations
+  débloquent coiffures, couleurs, tenues, accessoires et **skins d'armes** (Bronze, Givre, Obsidienne, Braise,
+  Doré), choisis arme par arme dans **Skins d'armes** (Dressing, fenêtre Solo, salon privé) et visibles par tous.
+  Sauvegarde dans le navigateur, transférable avec un **code de sauvegarde** (Progression → Copier / Importer).
 - **Élimination** : une fenêtre propose de rester spectateur ou de quitter la partie.
 - **Spectateurs** : une fois éliminé, on suit les survivants, on discute avec les autres spectateurs (en ligne)
   et on dispose d'un **jeton de sponsor** pour faire parachuter un colis au Tribut de son choix.

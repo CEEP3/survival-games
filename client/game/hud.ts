@@ -8,6 +8,7 @@ import { zoneAt } from '@shared/sim/world';
 import { textTexture, wrap } from '../gfx/font';
 import { canvasTexture, makeCanvas, px, shade } from '../gfx/pixel';
 import { GROUND_MINI } from '../gfx/tiles';
+import { weaponIcon } from '../gfx/skins';
 import { itemAtlas } from '../gfx/items';
 import { portraitCanvas } from '../gfx/character';
 import { fr, fmtTime } from '../i18n/fr';
@@ -312,7 +313,7 @@ export class Hud {
         const cn = this.slotCounts[i];
         if (it && it.id !== I.NONE) {
           ic.visible = true;
-          ic.texture = it.id === I.GOURD && it.n === 0 ? at.gourdEmpty : at.icons[it.id] ?? Texture.EMPTY;
+          ic.texture = it.id === I.GOURD && it.n === 0 ? at.gourdEmpty : weaponIcon(it.id, this.st.roster[this.st.you]?.skins).tex ?? Texture.EMPTY;
           ic.position.set(x + 3, y0 + 3);
           const showN = ITEMS[it.id].stack > 1 || it.id === I.GOURD;
           cn.visible = showN;

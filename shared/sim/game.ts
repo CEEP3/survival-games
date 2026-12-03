@@ -955,7 +955,7 @@ export class Game {
 
 export function makeTribute(id: number, p: PlayerSetup, x: number, y: number): Tribute {
   return {
-    id, name: p.name, district: p.district, appearance: p.appearance, isBot: p.isBot,
+    id, name: p.name, district: p.district, appearance: p.appearance, isBot: p.isBot, skins: p.skins,
     profile: p.profile ?? 'scavenger',
     x, y, vx: 0, vy: 0, kbx: 0, kby: 0, stamina: C.staminaMax, staminaDelay: 0, dodgeT: 0, dodgeCd: 0, dodgeDx: 0, dodgeDy: 0,
     aim: 0, alive: true, hp: C.maxHp, armor: 0, energy: 100, hydration: 100,

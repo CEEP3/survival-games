@@ -1,5 +1,8 @@
 // Dressing : aperçu pixel art rotatif (Face, Profil, Dos), animation d'attente, arme en vitrine.
-import { h, openModal, btn, pixText } from './dom';
+import { h, openModal, btn, pixText, toast } from './dom';
+import { isUnlocked, rewardFor, conditionText, progress, saveProgress, SKINS, SKINNABLE, level, type RewardKind } from '../progress';
+import { skinIcon } from '../gfx/skins';
+import { openArmory } from './rewards';
 import { fr } from '../i18n/fr';
 import { prefs, savePrefs } from '../settings';
 import { DISTRICT_COLORS } from '@shared/config';
@@ -31,12 +34,18 @@ export function openDressing(onDone: () => void) {
   let flourish = 0;
   let raf = 0;
   const atlas = itemAtlas();
-  const iconImgs = new Map<number, HTMLImageElement>();
-  for (const id of SHOWCASE) {
-    const im = new Image();
-    im.src = atlas.dataUrls[id];
-    iconImgs.set(id, im);
-  }
+  const iconImgs = new Map<string, HTMLImageElement>();
+  const iconFor = (id: number) => {
+    const s = progress.skins[id] ?? 0;
+    const key = `${id}:${s}`;
+    let im = iconImgs.get(key);
+    if (!im) {
+      im = new Image();
+      im.src = s ? skinIcon(id, s).url : atlas.dataUrls[id];
+      iconImgs.set(key, im);
+    }
+    return im;
+  };
 
   const draw = () => {
     t += 1 / 60;
@@ -57,7 +66,7 @@ export function openDressing(onDone: () => void) {
     const drawWeapon = () => {
       const id = prefs.showcase;
       if (id === I.FISTS) return;
-      const im = iconImgs.get(id);
+      const im = iconFor(id);
       if (!im || !im.complete) return;
       const [gx, gy] = gripOf(id);
       let hx: number;
@@ -135,28 +144,70 @@ export function openDressing(onDone: () => void) {
     sfx('ui');
     render();
   };
-  const stepper = (labels: string[], cur: () => number, onSet: (v: number) => void) => {
-    const val = h('span', { class: 'val' });
-    const upd = () => (val.textContent = labels[cur()]);
-    upd();
-    const wrap = h(
-      'div',
-      { class: 'stepper' },
-      h('button', { onclick: () => (onSet((cur() + labels.length - 1) % labels.length), upd()) }, '◀'),
-      val,
-      h('button', { onclick: () => (onSet((cur() + 1) % labels.length), upd()) }, '▶'),
-    );
-    return wrap;
+  const lockText = (kind: RewardKind, v: number) => {
+    const r = rewardFor(kind, v);
+    return r ? `🔒 ${conditionText(r)}` : '🔒';
   };
-  const swatches = (cols: number[], names: string[], cur: () => number, onSet: (v: number) => void) => {
+  // parcourt toutes les options ; une option verrouillée est montrée (avec sa condition) mais pas appliquée
+  const stepper = (labels: string[], cur: () => number, onSet: (v: number) => void, kind?: RewardKind) => {
+    const val = h('span', { class: 'val' });
+    let shown = cur();
+    const upd = () => {
+      const locked = kind && !isUnlocked(kind, shown);
+      val.textContent = locked ? `${labels[shown]} — ${lockText(kind!, shown)}` : labels[shown];
+      val.classList.toggle('locked', !!locked);
+    };
+    const go = (d: number) => {
+      shown = (shown + d + labels.length) % labels.length;
+      if (!kind || isUnlocked(kind, shown)) onSet(shown);
+      else sfx('ui');
+      upd();
+    };
+    upd();
+    return h('div', { class: 'stepper' }, h('button', { onclick: () => go(-1) }, '◀'), val, h('button', { onclick: () => go(1) }, '▶'));
+  };
+  const swatches = (cols: number[], names: string[], cur: () => number, onSet: (v: number) => void, kind?: RewardKind) => {
     const w = h('div', { class: 'swatches' });
     cols.forEach((c, i) => {
-      const s = h('div', { class: `swatch${cur() === i ? ' on' : ''}`, title: names[i], style: `background:${css(c)}` });
+      const locked = kind && !isUnlocked(kind, i);
+      const s = h('div', {
+        class: `swatch${cur() === i ? ' on' : ''}${locked ? ' locked' : ''}`,
+        title: locked ? `${names[i]} — ${lockText(kind!, i)}` : names[i],
+        style: `background:${css(c)}`,
+      });
       s.onclick = () => {
+        if (locked) {
+          toast(`${names[i]} : ${lockText(kind!, i)}`);
+          return;
+        }
         onSet(i);
         w.querySelectorAll('.swatch').forEach((x, k) => x.classList.toggle('on', k === i));
       };
       w.append(s);
+    });
+    return w;
+  };
+  // skins de l'arme en vitrine
+  const skinRow = () => {
+    const id = prefs.showcase;
+    if (!SKINNABLE.includes(id)) return h('span', { class: 'muted' }, D.noSkin);
+    const w = h('div', { class: 'swatches' });
+    SKINS.forEach((sk, i) => {
+      const locked = !isUnlocked('skin', i);
+      const ic = h('img', { src: skinIcon(id, i).url, class: 'pix', width: 24, height: 24 });
+      const b = h('div', {
+        class: `swatch skin${(progress.skins[id] ?? 0) === i ? ' on' : ''}${locked ? ' locked' : ''}`,
+        title: locked ? `${sk.name} — ${lockText('skin', i)}` : sk.name,
+      }, ic);
+      b.onclick = () => {
+        if (locked) return toast(`${sk.name} : ${lockText('skin', i)}`);
+        progress.skins[id] = i;
+        saveProgress();
+        flourish = 0.6;
+        sfx('pickup');
+        render();
+      };
+      w.append(b);
     });
     return w;
   };
@@ -173,28 +224,34 @@ export function openDressing(onDone: () => void) {
         sfx('ui');
       }),
     );
-    row(D.hair, stepper(HAIR_STYLES, () => a.hair, (v) => set({ hair: v })));
-    row(D.hairColor, swatches(HAIR.map((c) => c[0]), HAIR_NAMES, () => a.hairColor, (v) => set({ hairColor: v })));
+    row(D.hair, stepper(HAIR_STYLES, () => a.hair, (v) => set({ hair: v }), 'hair'));
+    row(D.hairColor, swatches(HAIR.map((c) => c[0]), HAIR_NAMES, () => a.hairColor, (v) => set({ hairColor: v }), 'hairColor'));
     row(D.skin, swatches(SKIN.map((c) => c[0]), SKIN_NAMES, () => a.skin, (v) => set({ skin: v })));
     row(D.eyes, swatches(EYES, EYE_NAMES, () => a.eyes, (v) => set({ eyes: v })));
-    row(D.outfit, stepper(OUTFITS, () => a.outfit, (v) => set({ outfit: v })));
-    row(D.accessory, stepper(ACCESSORIES, () => a.accessory, (v) => set({ accessory: v })));
+    row(D.outfit, stepper(OUTFITS, () => a.outfit, (v) => set({ outfit: v }), 'outfit'));
+    row(D.accessory, stepper(ACCESSORIES, () => a.accessory, (v) => set({ accessory: v }), 'accessory'));
     row(
       D.showcase,
       stepper(SHOWCASE.map((id) => ITEMS[id].name), () => Math.max(0, SHOWCASE.indexOf(prefs.showcase)), (v) => {
         savePrefs({ showcase: SHOWCASE[v] });
         flourish = 0.6;
         sfx('swing');
+        render();
       }),
     );
+    row(D.weaponSkin, skinRow());
   };
   render();
 
   const randomize = () => {
     const r = (n: number) => Math.floor(Math.random() * n);
+    const ok = (kind: RewardKind, n: number) => {
+      const vals = [...Array(n).keys()].filter((v) => isUnlocked(kind, v));
+      return vals[r(vals.length)] ?? 0;
+    };
     savePrefs({
       district: r(12),
-      appearance: { hair: r(8), hairColor: r(8), skin: r(6), eyes: r(5), outfit: r(6), accessory: r(8) },
+      appearance: { hair: ok('hair', 8), hairColor: ok('hairColor', 8), skin: r(6), eyes: r(5), outfit: ok('outfit', 6), accessory: ok('accessory', 8) },
     });
     sfx('pickup');
     render();
@@ -204,7 +261,8 @@ export function openDressing(onDone: () => void) {
     'div',
     {},
     h('div', { class: 'dressing' }, preview, h('div', {}, picker)),
-    h('div', { class: 'end-actions' }, btn(D.random, randomize, 'small'), btn(D.done, () => m.close())),
+    h('div', { class: 'muted center', style: 'margin-top:8px' }, D.levelNote(level())),
+    h('div', { class: 'end-actions' }, btn(D.random, randomize, 'small'), btn(D.armory, () => openArmory(() => render()), 'small'), btn(D.done, () => m.close())),
   );
   const m = openModal(D.title, body, {
     wide: true,

@@ -22,6 +22,8 @@ import { h, openModal, closeModal, btn, toast, pixText } from '../ui/dom';
 import { css, shade } from '../gfx/pixel';
 import { prefs } from '../settings';
 import { recordLocal } from '../ui/leaderboard';
+import { recordMatch, type MatchReward } from '../progress';
+import { rewardSummary, rewardLabel } from '../ui/rewards';
 
 type StartMsg = Extract<ServerMsg, { t: 'start' }>;
 
@@ -54,6 +56,7 @@ export class GameSession implements Scene {
     private cb: { onExit: () => void; onReplay: () => void },
   ) {
     this.st = new ClientState(start);
+    this.difficulty = start.difficulty;
     this.world = new WorldRenderer(this.st);
     this.hud = new Hud(this.st);
     this.root.addChild(this.world.root, this.hud.root);
@@ -165,6 +168,7 @@ export class GameSession implements Scene {
         const sm = tr ? sampleAt(tr.hist, st.renderTime()) : null;
         if (sm && st.visible(tr!)) this.world.corpse(e.victim, sm.x, sm.y);
         this.hud.killFeed(e.victim, e.killer, e.cause);
+        if (e.killer === st.you && e.victim !== st.you) this.myKills++;
         if (e.victim === st.you) {
           const killer = st.roster[e.killer];
           this.hud.banner(killer ? `ÉLIMINÉ PAR ${killer.name.toUpperCase()}` : 'VOUS ÊTES TOMBÉ', 0xe05a4a, 4, 2);
@@ -313,6 +317,16 @@ export class GameSession implements Scene {
   }
 
   private deathModal: HTMLElement | null = null;
+  private difficulty: StartMsg['difficulty'];
+  private matchReward: MatchReward | null = null;
+  private myKills = 0;
+
+  /** Progression du compte : une seule fois par partie (fin de partie ou départ après élimination). */
+  private recordProgress(placement: number, kills: number) {
+    if (this.matchReward) return this.matchReward;
+    this.matchReward = recordMatch({ placement, kills, tributes: this.st.roster.length, difficulty: this.difficulty });
+    return this.matchReward;
+  }
 
   /** Après l'élimination : rester spectateur ou quitter. */
   private deathChoice(place: number) {
@@ -328,6 +342,8 @@ export class GameSession implements Scene {
       h('p', { class: 'muted center', style: 'font-size:12px;margin:2px 0 10px' }, E.stayHint),
       btn(E.leave, () => {
         m.close();
+        const r = this.recordProgress(place, this.myKills);
+        toast(`+${r.xp} XP${r.newRewards.length ? ` · ${fr.rewards.newRewards} ${r.newRewards.map(rewardLabel).join(', ')}` : ''}`, 5000);
         this.t.sendJson({ t: 'leave' });
         this.exit();
       }),
@@ -445,6 +461,7 @@ export class GameSession implements Scene {
     const { winner, stats } = this.recap;
     const mine = stats.find((s) => s.id === this.st.you);
     if (mine) recordLocal(mine);
+    const gain = mine && mine.placement > 0 ? this.recordProgress(mine.placement, mine.kills) : null;
     const wr = this.st.roster[winner];
     const head = h(
       'div',
@@ -474,6 +491,7 @@ export class GameSession implements Scene {
       'div',
       {},
       head,
+      gain ? rewardSummary(gain) : null,
       table,
       h(
         'div',

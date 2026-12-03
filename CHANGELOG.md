@@ -158,3 +158,17 @@
 - Autour : **Action** (affiche « Ramasser », « Ouvrir » ou « Boire » et s'illumine quand c'est possible),
   **Esquive**, **Lancer**, **Objet ▸**, **Lâcher**. Joystick de déplacement toujours visible à gauche.
 - Détection des écrans tactiles plus large (tablettes) ; conseil de passer en paysage en mode portrait.
+
+## Après mise en ligne — progression, récompenses et skins d'armes
+- **Compte** sauvegardé dans le navigateur (`client/progress.ts`) : XP, niveau, parties, victoires,
+  éliminations, meilleure place. Écran **Progression** (bouton NIV du menu) avec la liste des récompenses.
+- **Récompenses** : au départ 4 coiffures, 4 couleurs de cheveux, toutes les carnations et couleurs d'yeux,
+  2 tenues et 2 accessoires ; le reste se débloque par niveau (2 à 15), victoires (1, 3, 5, 10) ou éliminations
+  (50). Les options verrouillées sont visibles dans le Dressing avec leur condition.
+- **Skins d'armes** : Standard, Bronze (niv. 3), Givre (niv. 8), Obsidienne (niv. 15), Braise (50 éliminations),
+  Doré (3 victoires), pour les 7 armes. Choix arme par arme (ou pour toutes d'un coup) dans le Dressing, la fenêtre
+  Solo et le salon privé. Transmis aux autres joueurs et affichés sur l'arme tenue et dans les emplacements.
+- **Fin de partie** : gains d'XP, passage de niveau et nouvelles récompenses dans le récapitulatif (ou en message
+  si on quitte après élimination).
+- **Code de sauvegarde** à copier/importer pour garder sa progression sur un autre appareil.
+- Le joueur qui élimine un Tribut voit désormais son propre nom dans le fil des éliminations.

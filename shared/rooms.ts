@@ -1,7 +1,7 @@
 // Salons : Partie Rapide (matchmaking) et Salons Privés (code à 5 lettres).
 // Sans dépendance Node ni DOM : tourne sur le serveur ET dans le navigateur de l'hôte d'un salon pair à pair.
 import { MatchHost, tickStats } from './host';
-import { ARENA_SIZES, CONFIG, DIFFICULTIES, MAX_TRIBUTES, TICK_RATE, arenaForCount } from './config';
+import { ARENA_SIZES, WEAPON_SKIN_COUNT, CONFIG, DIFFICULTIES, MAX_TRIBUTES, TICK_RATE, arenaForCount } from './config';
 import type { ClientMsg, LobbySettings, Profile, ServerMsg, StatLine } from './protocol';
 
 function randomHex(bytes: number): string {
@@ -121,7 +121,7 @@ export class Room {
       let d = p.profile!.district;
       if (used.has(d)) d = [...Array(12).keys()].find((k) => !used.has(k)) ?? d;
       used.add(d);
-      humans.push({ name: p.profile!.name, district: d, appearance: p.profile!.appearance, isBot: false });
+      humans.push({ name: p.profile!.name, district: d, appearance: p.profile!.appearance, isBot: false, skins: p.profile!.skins });
     }
     let total = MAX_TRIBUTES;
     if (this.mode === 'private') total = Math.max(2, Math.min(MAX_TRIBUTES, humans.length + this.settings.bots));
@@ -462,5 +462,6 @@ function cleanProfile(p: any): Profile {
       hair: n(a.hair, 7), hairColor: n(a.hairColor, 7), skin: n(a.skin, 5), eyes: n(a.eyes, 4),
       outfit: n(a.outfit, 5), accessory: n(a.accessory, 7),
     },
+    skins: Array.isArray(p?.skins) ? p.skins.slice(0, 32).map((v: any) => n(v, WEAPON_SKIN_COUNT - 1)) : undefined,
   };
 }

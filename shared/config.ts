@@ -23,6 +23,8 @@ export function arenaForCount(n: number): ArenaSize {
 }
 
 export const TICK_RATE = 20;
+/** nombre de skins d'armes (Standard compris) */
+export const WEAPON_SKIN_COUNT = 6;
 export const DT = 1 / TICK_RATE;
 
 export const MAX_TRIBUTES = 12;

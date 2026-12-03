@@ -16,7 +16,7 @@ function post(d: ArrayBuffer | string) {
 function start(profile: Profile, seed: number, difficulty: Difficulty, bots: number, arena: ArenaSize) {
   stop();
   const setups = makeBotSetups(seed, 1 + Math.max(1, Math.min(11, bots)), [
-    { name: profile.name, district: profile.district, appearance: profile.appearance, isBot: false },
+    { name: profile.name, district: profile.district, appearance: profile.appearance, isBot: false, skins: profile.skins },
   ]);
   host = new MatchHost('solo', { seed, arcade: false, difficulty, arena }, setups);
   host.addClient(CID, 0, post);

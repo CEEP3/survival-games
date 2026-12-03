@@ -230,6 +230,54 @@ export function itemAtlas(): ItemAtlas {
   return atlas;
 }
 
+/** Recolore un sprite (avant contour) selon un dégradé : les pixels peu saturés (métal) prennent le dégradé
+ *  principal, les autres (bois, cuir, ornements) le dégradé secondaire, en gardant leur luminosité relative. */
+function recolor(cx: CanvasRenderingContext2D, main: number[], alt: number[]) {
+  const img = cx.getImageData(0, 0, 16, 16);
+  const d = img.data;
+  const pick = (ramp: number[], l: number) => ramp[Math.max(0, Math.min(ramp.length - 1, Math.round(l * (ramp.length - 1))))];
+  for (let k = 0; k < d.length; k += 4) {
+    if (d[k + 3] === 0) continue;
+    const r = d[k];
+    const g = d[k + 1];
+    const b = d[k + 2];
+    const mx = Math.max(r, g, b);
+    const mn = Math.min(r, g, b);
+    const sat = mx === 0 ? 0 : (mx - mn) / mx;
+    const l = (0.3 * r + 0.55 * g + 0.15 * b) / 255;
+    // ornements dorés d'origine (garde, trident) : traités comme du métal pour qu'ils prennent le skin
+    const golden = r > 150 && g > 100 && b < 110 && sat > 0.45;
+    const col = sat < 0.3 || golden ? pick(main, Math.min(1, l * 0.95)) : pick(alt, Math.min(1, l * 1.7));
+    d[k] = (col >> 16) & 255;
+    d[k + 1] = (col >> 8) & 255;
+    d[k + 2] = col & 255;
+  }
+  cx.putImageData(img, 0, 0);
+}
+
+export interface SkinDef {
+  main: number[];
+  alt: number[];
+}
+const skinned = new Map<string, { tex: Texture; url: string }>();
+
+/** Icône d'une arme avec un skin (index dans la liste des skins ; 0 = d'origine). */
+export function skinnedIcon(id: number, skin: number, def: SkinDef | undefined): { tex: Texture; url: string } {
+  const at = itemAtlas();
+  if (!skin || !def || !def.main.length || !DRAW[id]) return { tex: at.icons[id], url: at.dataUrls[id] };
+  const key = `${id}:${skin}`;
+  let v = skinned.get(key);
+  if (!v) {
+    const [c, cx] = makeCanvas(16, 16);
+    DRAW[id](cx);
+    recolor(cx, def.main, def.alt);
+    outline(cx, 0, 0, 16, 16, 0x1a1020, 0.95);
+    v = { tex: canvasTexture(c), url: c.toDataURL() };
+    skinned.set(key, v);
+  }
+  return v;
+}
+
 /** Point de prise en main (pivot) de chaque arme dans son sprite. */
 export function gripOf(id: number): [number, number] {
   switch (id) {

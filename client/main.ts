@@ -4,7 +4,8 @@ import { TitleScene } from './scenes/title';
 import { installFrames, h, closeAllModals, toast } from './ui/dom';
 import { buildMenu, openQuick, openPrivate, openSoloSetup, type SoloSetup } from './ui/menu';
 import { openDressing } from './ui/dressing';
-import { prefs, playerName } from './settings';
+import { prefs, playerName, savePrefs } from './settings';
+import { allowedAppearance, equippedSkins } from './progress';
 import { unlockAudio, music, sfx } from './audio/synth';
 import { WsTransport, WorkerTransport, type Transport } from './net/transport';
 import { P2PError, P2PGuestTransport, P2PHostTransport } from './net/p2p';
@@ -28,7 +29,7 @@ if (QUERY.has('debug')) (window as any).__debug = true;
 if (QUERY.get('signal') === 'local') (window as any).__localSignal = true;
 
 function profile(): Profile {
-  return { name: playerName(), district: prefs.district, appearance: prefs.appearance };
+  return { name: playerName(), district: prefs.district, appearance: allowedAppearance(prefs.appearance), skins: equippedSkins() };
 }
 
 async function ensureWs(): Promise<WsTransport> {
@@ -147,6 +148,7 @@ async function startPrivate(code?: string) {
       settings: (s) => conn.sendJson({ t: 'settings', settings: s }),
       start: () => conn.sendJson({ t: 'start' }),
       chat: (text) => conn.sendJson({ t: 'chat', text }),
+      profile: () => conn.sendJson({ t: 'profile', profile: profile() }),
       leave: () => {
         if (!inGame) conn.sendJson({ t: 'leave' });
         if (history.replaceState) history.replaceState(null, '', location.pathname);
@@ -189,6 +191,7 @@ function startPrivateP2P(code?: string) {
       settings: (s) => p2p?.sendJson({ t: 'settings', settings: s }),
       start: () => p2p?.sendJson({ t: 'start' }),
       chat: (text) => p2p?.sendJson({ t: 'chat', text }),
+      profile: () => p2p?.sendJson({ t: 'profile', profile: profile() }),
       leave: () => {
         if (!inGame) {
           p2p?.close();
@@ -237,6 +240,8 @@ window.addEventListener('pagehide', () => p2p?.close());
 
 async function boot() {
   installFrames();
+  // options cosmétiques pas encore débloquées (anciennes préférences) : remplacées par des options libres
+  savePrefs({ appearance: allowedAppearance(prefs.appearance) });
   await pixelApp.init(document.getElementById('stage')!);
   if (location.search.includes('gallery')) {
     const { gallery } = await import('./scenes/gallery');

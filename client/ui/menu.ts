@@ -10,6 +10,8 @@ import { css } from '../gfx/pixel';
 import type { LobbySettings, ServerMsg } from '@shared/protocol';
 import { sfx } from '../audio/synth';
 import { openLeaderboard, trophyIcon } from './leaderboard';
+import { openProgress, openArmory } from './rewards';
+import { level } from '../progress';
 
 export interface MenuActions {
   solo(): void;
@@ -71,7 +73,8 @@ export function buildMenu(actions: MenuActions, offline: boolean, p2p = false): 
   const board = h('button', { class: 'btn icon', title: fr.board.button, onclick: click(() => openLeaderboard(!offline)) });
   board.append(trophyIcon());
 
-  const bar = h('div', { class: 'tribute-bar' }, portrait, h('div', { class: 'name-box inset' }, name), pill, arsenal, board, options);
+  const lvl = h('button', { class: 'btn icon lvl-btn', title: fr.rewards.title, onclick: click(openProgress) }, h('small', {}, fr.rewards.levelBadge), h('b', {}, String(level())));
+  const bar = h('div', { class: 'tribute-bar' }, portrait, h('div', { class: 'name-box inset' }, name), pill, lvl, arsenal, board, options);
   const menu = h('div', { class: 'menu' }, grid, bar);
   if (offline) menu.append(h('div', { class: 'offline-note' }, import.meta.env.VITE_STATIC ? fr.menu.staticNote : fr.menu.offline));
 
@@ -326,7 +329,7 @@ export function openSoloSetup(onStart: (s: SoloSetup) => void) {
     h('div', { class: 'center', style: 'margin:10px 0 6px' }, fr.lobby.arena),
     ar.el,
     arenaNote,
-    h('div', { class: 'end-actions' }, btn(S.go, go)),
+    h('div', { class: 'end-actions' }, btn(fr.rewards.armoryTitle, () => openArmory(), 'small'), btn(S.go, go)),
   );
   const m = openModal(S.title, body);
 }
@@ -339,6 +342,8 @@ export interface LobbyHandlers {
   start(): void;
   chat(text: string): void;
   leave(): void;
+  /** renvoyer le profil (skins changés dans le salon) */
+  profile?(): void;
 }
 
 export function openPrivate(hd: LobbyHandlers, initialCode?: string) {
@@ -455,7 +460,7 @@ export function openPrivate(hd: LobbyHandlers, initialCode?: string) {
       h('div', { class: 'gap' }),
       chatLog,
       h('div', { class: 'inset', style: 'margin-top:4px' }, chatInput),
-      h('div', { class: 'end-actions' }, btn(L.leave, () => m.close(), 'small')),
+      h('div', { class: 'end-actions' }, btn(fr.rewards.armoryTitle, () => openArmory(() => hd.profile?.()), 'small'), btn(L.leave, () => m.close(), 'small')),
     );
     if (history.replaceState) history.replaceState(null, '', `?room=${msg.code}`);
   }

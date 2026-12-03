@@ -85,3 +85,13 @@ Points non précisés dans le cahier des charges, et choix retenus (les plus sim
   devenant le champ de force déjà existant. La grande arène est générée exactement comme avant (même graine, même
   carte). La zone de chaque taille est dérivée des paliers de `CONFIG.zone` (rayons ×`zoneScale`, attentes
   ×`timeScale`) : les parties à 4 Tributs durent 2 à 4 min, à 8 environ 5 min, à 12 environ 6 min.
+- **Progression locale + code de sauvegarde** : la version web n'a pas de serveur de comptes, et la table Supabase
+  de Ricochet efface ses messages au bout de 6 h : elle ne peut pas servir de stockage durable. La progression vit
+  donc dans `localStorage` (try/catch), avec un code exportable (JSON en base64 + somme de contrôle) pour changer
+  d'appareil. Une sauvegarde en ligne demanderait une table Supabase dédiée (à créer par le propriétaire).
+- **Skins par recoloration** : chaque skin est un dégradé appliqué aux pixels du sprite d'origine (métal d'un côté,
+  bois/cuir/ornements de l'autre, luminosité conservée) : aucun nouveau dessin à maintenir, et un nouveau skin =
+  deux dégradés dans `SKINS`. Les skins sont purement visuels ; ils voyagent dans le profil (validé par le serveur).
+- **XP anti-abus léger** : bonus de place et de victoire proportionnels au nombre d'adversaires, multiplicateur de
+  difficulté (Débutant ×0,5 → Difficile ×1,3) et victoires comptées seulement à 4 Tributs ou plus, pour qu'enchaîner
+  des 1 contre 1 en Débutant ne débloque pas tout en quelques minutes.

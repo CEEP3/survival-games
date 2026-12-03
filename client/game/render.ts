@@ -12,6 +12,7 @@ import { groundSheet } from '../gfx/tiles';
 import { objectSprite, chestSprite, effects, type Spr } from '../gfx/sprites';
 import { tributeSheet, FW, FH } from '../gfx/character';
 import { itemAtlas, gripOf } from '../gfx/items';
+import { weaponIcon } from '../gfx/skins';
 import { textTexture } from '../gfx/font';
 import { prefs } from '../settings';
 import { sampleAt, type ClientState } from './state';
@@ -105,8 +106,7 @@ class TributeView {
     const showWeapon = held !== I.FISTS && held !== I.NONE && !swim && !(t.flags & TF_USE);
     this.weapon.visible = showWeapon;
     if (showWeapon) {
-      const at = itemAtlas();
-      this.weapon.texture = at.icons[held] ?? Texture.EMPTY;
+      this.weapon.texture = weaponIcon(held, this.entry.skins).tex ?? Texture.EMPTY;
       const [gx, gy] = gripOf(held);
       this.weapon.anchor.set(gx / 16, gy / 16);
       const left = Math.cos(aim) < 0;
