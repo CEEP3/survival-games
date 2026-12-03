@@ -1,5 +1,5 @@
 // Fonctions déterministes du temps : zone, jour/nuit, éruptions.
-import { CONFIG } from '../config';
+import { ARENA, CONFIG, TILE, type ArenaSize } from '../config';
 import type { Vent } from '../map';
 
 export interface ZoneState {
@@ -13,8 +13,8 @@ export interface ZoneState {
 }
 
 /** État de la zone en fonction du temps écoulé depuis le gong. */
-export function zoneAt(t: number): ZoneState {
-  const Z = CONFIG.zone;
+export function zoneAt(t: number, arena: ArenaSize = 'large'): ZoneState {
+  const Z = zonePhases(arena);
   let r: number = Z.startRadius;
   let acc = 0;
   let dps = 0.5;
@@ -39,8 +39,30 @@ export function zoneAt(t: number): ZoneState {
   return { r: 0, nextR: 0, showNext: false, phase: Z.phases.length, shrinking: false, dps: Z.phases[Z.phases.length - 1].dps * 1.5, timer: 0 };
 }
 
-export function zoneTotalTime(): number {
-  return CONFIG.zone.phases.reduce((a, p) => a + p.wait + p.shrink, 0);
+const ZONES = new Map<ArenaSize, { startRadius: number; announceBefore: number; phases: { wait: number; shrink: number; radius: number; dps: number }[] }>();
+/** Paliers de la zone pour une taille d'arène : rayons et attentes réduits pour les petites arènes. */
+export function zonePhases(arena: ArenaSize = 'large') {
+  let z = ZONES.get(arena);
+  if (!z) {
+    const A = ARENA[arena] ?? ARENA.large;
+    const Z = CONFIG.zone;
+    z = {
+      startRadius: A.radius ? (A.radius + 4) * TILE : Z.startRadius,
+      announceBefore: Z.announceBefore,
+      phases: Z.phases.map((p) => ({
+        wait: Math.round(p.wait * A.timeScale),
+        shrink: Math.round(p.shrink * Math.max(0.8, A.timeScale)),
+        radius: Math.round(p.radius * A.zoneScale),
+        dps: p.dps,
+      })),
+    };
+    ZONES.set(arena, z);
+  }
+  return z;
+}
+
+export function zoneTotalTime(arena: ArenaSize = 'large'): number {
+  return zonePhases(arena).phases.reduce((a, p) => a + p.wait + p.shrink, 0);
 }
 
 /** Nuit ? et opacité du voile (0 = jour, 1 = nuit noire), avec transitions de 6 s. */

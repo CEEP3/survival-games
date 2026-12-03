@@ -63,7 +63,7 @@ export class MatchHost {
     const opened: number[] = [];
     this.game.chestOpen.forEach((v, i) => v && opened.push(i));
     this.sendJson(c, {
-      t: 'start', mode: this.mode, seed: this.game.settings.seed, you: tribute, arcade: this.game.settings.arcade,
+      t: 'start', mode: this.mode, seed: this.game.settings.seed, you: tribute, arcade: this.game.settings.arcade, arena: this.game.map.arena,
       roster: this.roster, opened, objs: this.objs, time: this.game.time,
     });
     return c;

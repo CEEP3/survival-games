@@ -168,6 +168,8 @@ export class GameSession implements Scene {
         if (e.victim === st.you) {
           const killer = st.roster[e.killer];
           this.hud.banner(killer ? `ÉLIMINÉ PAR ${killer.name.toUpperCase()}` : 'VOUS ÊTES TOMBÉ', 0xe05a4a, 4, 2);
+          const place = e.left + 1;
+          setTimeout(() => this.deathChoice(place), 2500);
         } else this.hud.banner(fr.hud.cannon, 0xc8c0d8, 2, 1);
         break;
       }
@@ -310,6 +312,31 @@ export class GameSession implements Scene {
     return false;
   }
 
+  private deathModal: HTMLElement | null = null;
+
+  /** Après l'élimination : rester spectateur ou quitter. */
+  private deathChoice(place: number) {
+    if (this.destroyed || this.ended || this.recapShown || this.deathModal) return;
+    if (this.pauseModal) this.togglePause();
+    const E = fr.end;
+    const host = this.t.kind === 'p2p' && (this.t as { hosting?: boolean }).hosting;
+    const body = h(
+      'div',
+      { class: 'menu-col' },
+      h('p', { class: 'center' }, E.deadPlace(place, this.st.roster.length)),
+      btn(E.stay, () => m.close()),
+      h('p', { class: 'muted center', style: 'font-size:12px;margin:2px 0 10px' }, E.stayHint),
+      btn(E.leave, () => {
+        m.close();
+        this.t.sendJson({ t: 'leave' });
+        this.exit();
+      }),
+      host ? h('p', { class: 'muted center', style: 'font-size:12px;margin-top:6px' }, E.leaveHost) : null,
+    );
+    const m = openModal(E.deadTitle, body, { onClose: () => (this.deathModal = null) });
+    this.deathModal = m.el;
+  }
+
   /** Dépense un jeton : un colis descend vers le Tribut suivi. */
   private sponsor() {
     const s = this.st.snap;
@@ -410,6 +437,7 @@ export class GameSession implements Scene {
   private showRecap() {
     if (this.destroyed || this.recapShown || !this.recap) return;
     this.recapShown = true;
+    if (this.deathModal) closeModal(this.deathModal);
     if (this.pauseModal) {
       closeModal(this.pauseModal);
       this.pauseModal = null;
@@ -422,7 +450,7 @@ export class GameSession implements Scene {
       'div',
       { style: 'text-align:center;margin-bottom:10px' },
       pixText(winner === this.st.you ? fr.end.youWin : wr ? fr.end.victory(wr.district + 1) : '', 0xfff0b0, 2),
-      mine ? h('div', { style: 'margin-top:6px' }, fr.end.youPlace(mine.placement)) : null,
+      mine ? h('div', { style: 'margin-top:6px' }, fr.end.youPlace(mine.placement, this.st.roster.length)) : null,
     );
     const rows = [...stats].sort((a, b) => a.placement - b.placement);
     const table = h(

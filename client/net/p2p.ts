@@ -81,6 +81,7 @@ interface Guest {
 // =============================================================================
 export class P2PHostTransport extends BaseTransport {
   code = '';
+  readonly hosting = true;
   private worker: Worker;
   private signal: Signal | null = null;
   private guests = new Map<string, Guest>();

@@ -131,8 +131,8 @@ export class WorkerTransport implements Transport {
     };
     this.worker.onerror = (e) => console.error('Erreur du Worker Solo', e);
   }
-  start(profile: Profile, seed: number, difficulty: string) {
-    this.worker.postMessage({ t: 'solo-start', profile, seed, difficulty });
+  start(profile: Profile, seed: number, setup: { difficulty: string; bots: number; arena: string }) {
+    this.worker.postMessage({ t: 'solo-start', profile, seed, ...setup });
   }
   sendJson(msg: ClientMsg) {
     this.worker.postMessage(JSON.stringify(msg));

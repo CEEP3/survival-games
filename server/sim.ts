@@ -1,7 +1,7 @@
 // Partie 100 % bots en accéléré : `npm run sim -- --fast [--games 50] [--seed 123]`
 import { Game } from '@shared/sim/game';
 import { makeBotSetups } from '@shared/sim/setup';
-import { DIFFICULTIES, TICK_RATE } from '@shared/config';
+import { ARENA_SIZES, DIFFICULTIES, TICK_RATE } from '@shared/config';
 
 const args = process.argv.slice(2);
 const getArg = (k: string, d: number) => {
@@ -19,7 +19,10 @@ let maxTick = 0;
 for (let g = 0; g < games; g++) {
   const seed = baseSeed + g * 7717;
   const difficulty = DIFFICULTIES[g % DIFFICULTIES.length];
-  const game = new Game({ seed, arcade: false, difficulty }, makeBotSetups(seed, 12, []));
+  // tailles d'arène en alternance, avec un nombre de Tributs adapté
+  const arena = ARENA_SIZES[Math.floor(g / DIFFICULTIES.length) % ARENA_SIZES.length];
+  const count = arena === 'small' ? 4 : arena === 'medium' ? 8 : 12;
+  const game = new Game({ seed, arcade: false, difficulty, arena }, makeBotSetups(seed, count, []));
   const limit = 15 * 60 * TICK_RATE;
   let ticks = 0;
   const t0 = performance.now();
@@ -46,7 +49,7 @@ for (let g = 0; g < games; g++) {
   const w = game.tributes[game.winner];
   const kills = game.tributes.reduce((a, t) => a + t.kills, 0);
   console.log(
-    `${ok ? 'OK ' : 'ÉCHEC'} graine=${seed} diff=${difficulty} durée=${(game.playTime / 60).toFixed(1)}min ` +
+    `${ok ? 'OK ' : 'ÉCHEC'} graine=${seed} diff=${difficulty} arène=${arena}/${count} durée=${(game.playTime / 60).toFixed(1)}min ` +
       `vainqueur=${w ? `${w.name} (D${w.district + 1}, ${w.profile}, ${w.kills} élim.)` : 'aucun'} éliminations=${kills} ` +
       `calcul=${ms.toFixed(0)}ms (${(ms / ticks).toFixed(3)} ms/tick)`,
   );

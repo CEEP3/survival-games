@@ -1,6 +1,6 @@
 // Types de la simulation partagée.
 import type { I } from '../items';
-import type { Difficulty } from '../config';
+import type { ArenaSize, Difficulty } from '../config';
 
 export const B_ATTACK = 1; // maintenu
 export const B_ALT = 2; // clic droit maintenu
@@ -190,6 +190,8 @@ export interface MatchSettings {
   seed: number;
   arcade: boolean;
   difficulty: Difficulty;
+  /** taille de l'arène (défaut : grande) */
+  arena?: ArenaSize;
 }
 
 export type GameEvent =

@@ -80,3 +80,8 @@ Points non précisés dans le cahier des charges, et choix retenus (les plus sim
   est ouvert. Canal WebRTC fiable et ordonné : les snapshots contiennent des différentiels d'objets au sol qui ne
   doivent pas être perdus, et la latence supplémentaire est négligeable à 12 joueurs. Pas de serveur TURN gratuit
   fiable : sur un réseau qui bloque les connexions directes, l'invité reçoit un message explicite.
+- **Tailles d'arène sans changer la grille** : la carte reste une grille de 160×160 tuiles (protocole, rendu,
+  pathfinding, snapshots inchangés). Une arène plus petite est un disque jouable autour de la Corne, le reste
+  devenant le champ de force déjà existant. La grande arène est générée exactement comme avant (même graine, même
+  carte). La zone de chaque taille est dérivée des paliers de `CONFIG.zone` (rayons ×`zoneScale`, attentes
+  ×`timeScale`) : les parties à 4 Tributs durent 2 à 4 min, à 8 environ 5 min, à 12 environ 6 min.

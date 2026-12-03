@@ -1,7 +1,7 @@
 // Salons : Partie Rapide (matchmaking) et Salons Privés (code à 5 lettres).
 // Sans dépendance Node ni DOM : tourne sur le serveur ET dans le navigateur de l'hôte d'un salon pair à pair.
 import { MatchHost, tickStats } from './host';
-import { CONFIG, DIFFICULTIES, MAX_TRIBUTES, TICK_RATE } from './config';
+import { ARENA_SIZES, CONFIG, DIFFICULTIES, MAX_TRIBUTES, TICK_RATE, arenaForCount } from './config';
 import type { ClientMsg, LobbySettings, Profile, ServerMsg, StatLine } from './protocol';
 
 function randomHex(bytes: number): string {
@@ -52,7 +52,7 @@ export class Room {
   players: Session[] = [];
   host: MatchHost | null = null;
   hostSession: Session | null = null;
-  settings: LobbySettings = { bots: 11, difficulty: 'easy', arcade: false };
+  settings: LobbySettings = { bots: 11, difficulty: 'easy', arcade: false, arena: 'auto' };
   queueStart = 0;
   private loop: ReturnType<typeof setTimeout> | null = null;
   constructor(
@@ -128,7 +128,10 @@ export class Room {
     const setups = makeBotSetups(seed, total, humans);
     const settings =
       this.mode === 'private'
-        ? { seed, arcade: this.settings.arcade, difficulty: this.settings.difficulty }
+        ? {
+            seed, arcade: this.settings.arcade, difficulty: this.settings.difficulty,
+            arena: this.settings.arena === 'auto' ? arenaForCount(total) : this.settings.arena,
+          }
         : { seed, arcade: false, difficulty: 'normal' as const };
     this.host = new MatchHost(this.mode, settings, setups);
     this.players.forEach((p, i) => {
@@ -417,6 +420,7 @@ export class RoomManager {
           bots: Math.max(0, Math.min(11, Math.floor(Number(st.bots) || 0))),
           difficulty: DIFFICULTIES.includes(st.difficulty) ? st.difficulty : 'normal',
           arcade: !!st.arcade,
+          arena: st.arena === 'auto' || ARENA_SIZES.includes(st.arena) ? st.arena : 'auto',
         };
         r.broadcastLobby();
         return;

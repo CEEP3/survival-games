@@ -1,7 +1,7 @@
 // Préférences locales (localStorage, lectures et écritures protégées par try/catch).
 import type { Appearance } from '@shared/sim/types';
 import { I } from '@shared/items';
-import { DIFFICULTIES, type Difficulty } from '@shared/config';
+import { ARENA_SIZES, DIFFICULTIES, type ArenaSize, type Difficulty } from '@shared/config';
 
 export interface Prefs {
   name: string;
@@ -16,6 +16,8 @@ export interface Prefs {
   layout: 'azerty' | 'qwerty';
   damageNumbers: boolean;
   soloDifficulty: Difficulty;
+  soloBots: number;
+  soloArena: ArenaSize | 'auto';
 }
 
 const KEY = 'survival-games.prefs.v1';
@@ -43,6 +45,8 @@ function defaults(): Prefs {
     layout,
     damageNumbers: true,
     soloDifficulty: 'easy',
+    soloBots: 11,
+    soloArena: 'auto',
   };
 }
 
@@ -53,6 +57,8 @@ function load(): Prefs {
     if (!raw) return d;
     const p = JSON.parse(raw);
     if (!DIFFICULTIES.includes(p.soloDifficulty)) delete p.soloDifficulty;
+    if (!(Number(p.soloBots) >= 1 && Number(p.soloBots) <= 11)) delete p.soloBots;
+    if (p.soloArena !== 'auto' && !ARENA_SIZES.includes(p.soloArena)) delete p.soloArena;
     return { ...d, ...p, appearance: { ...d.appearance, ...(p.appearance ?? {}) } };
   } catch {
     return d;

@@ -5,8 +5,10 @@ Douze Tributs se réveillent sur leur piédestal autour de la Corne d'Abondance,
 procéduralement. Au gong, chacun choisit : foncer vers les armes de la Corne ou fuir vers les biomes. La zone se
 resserre, les Organisateurs multiplient les surprises… et seul le dernier debout gagne.
 
-- **Solo** contre 11 bots, entièrement dans le navigateur (fonctionne hors ligne), avec 4 niveaux de bots au
+- **Solo** contre 1 à 11 bots, entièrement dans le navigateur (fonctionne hors ligne), avec 4 niveaux de bots au
   choix : Débutant, Facile, Normale, Difficile.
+- **Trois tailles d'arène** : Petite, Moyenne, Grande (la carte d'origine), ou Auto selon le nombre de Tributs
+  (jusqu'à 5 : petite ; 6 à 9 : moyenne ; 10 à 12 : grande).
 - **Partie rapide** : matchmaking automatique, les places libres sont complétées par des bots (serveur de jeu).
 - **Salon privé** : code ou lien `?room=CODE` à partager, réglages de l'hôte, chat de salon. Fonctionne aussi sur
   la version web gratuite (GitHub Pages), sans serveur de jeu : voir « Salon privé sans serveur ».
@@ -84,6 +86,7 @@ joystick droit pour viser (poussé loin pour attaquer), boutons Esquive, Action,
 - **Organisateurs** : festin à la Corne, mur de feu, brume toxique, meute de créatures, éruption, blizzard, colis
   de sponsors parachutés.
 - **Canon** : chaque élimination est annoncée ; le nom du tueur reste secret pour les Tributs encore en vie.
+- **Élimination** : une fenêtre propose de rester spectateur ou de quitter la partie.
 - **Spectateurs** : une fois éliminé, on suit les survivants, on discute avec les autres spectateurs (en ligne)
   et on dispose d'un **jeton de sponsor** pour faire parachuter un colis au Tribut de son choix.
 - **Classement** (trophée du menu) : vos résultats de la session et le top 10 du serveur.

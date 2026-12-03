@@ -1,5 +1,5 @@
 // Génération procédurale déterministe de l'arène.
-import { MAP_TILES, TILE, CONFIG } from './config';
+import { ARENA, MAP_TILES, TILE, CONFIG, type ArenaSize } from './config';
 import { Rng, hash2 } from './rng';
 import { Simplex, diamondAngle } from './noise';
 import { G, O, Biome, GROUND, OBJECT } from './tiles';
@@ -34,6 +34,9 @@ export interface Vent {
 export interface GameMap {
   seed: number;
   size: number;
+  arena: ArenaSize;
+  /** rayon jouable en tuiles autour du centre (grande arène : demi-côté de la carte) */
+  radius: number;
   ground: Uint8Array;
   obj: Uint8Array;
   biome: Uint8Array;
@@ -60,8 +63,10 @@ const BIOME_POOL: Biome[] = [
   Biome.SWAMP, Biome.VOLCANIC, Biome.LAKE, Biome.PLAIN,
 ];
 
-export function generateMap(seed: number): GameMap {
+export function generateMap(seed: number, arena: ArenaSize = 'large'): GameMap {
   const N = MAP_TILES;
+  const A = ARENA[arena] ?? ARENA.large;
+  const R = A.radius; // 0 = tout le carré
   const rng = new Rng(seed);
   const nA = new Simplex(seed ^ 0x1234);
   const nB = new Simplex(seed ^ 0x5678);
@@ -313,12 +318,14 @@ export function generateMap(seed: number): GameMap {
   // --- 7. Points d'intérêt ---------------------------------------------------
   const pois: Poi[] = [];
   const buildings: Building[] = [];
-  const poiCount = rng.int(11, 15);
+  const poiCount = Math.round(rng.int(11, 15) * A.poiScale);
+  const poiMin = R ? Math.min(26, Math.round(R * 0.55)) : 26;
+  const poiMax = R ? R - 12 : 74;
   for (let tries = 0; tries < 600 && pois.length < poiCount; tries++) {
     const x = rng.int(8, N - 16);
     const y = rng.int(8, N - 16);
     const dc = Math.sqrt((x - c) ** 2 + (y - c) ** 2);
-    if (dc < 26 || dc > 74) continue;
+    if (dc < poiMin || dc > poiMax) continue;
     if (pois.some((p) => Math.abs(p.x - x) < 15 && Math.abs(p.y - y) < 15)) continue;
     const b = biome[idx(x, y)] as Biome;
     if (b === Biome.LAKE) continue;
@@ -342,6 +349,17 @@ export function generateMap(seed: number): GameMap {
   }
 
   // --- 8. Bordure : champ de force --------------------------------------------
+  // petite ou moyenne arène : disque jouable de R tuiles (bord légèrement irrégulier), le reste est hors arène
+  const outside = (x: number, y: number) => R > 0 && Math.hypot(x + 0.5 - c, y + 0.5 - c) > R + nW.fbm(x / 10 + 3, y / 10 + 3, 2) * 2;
+  if (R > 0) {
+    for (let y = 0; y < N; y++)
+      for (let x = 0; x < N; x++)
+        if (outside(x, y)) {
+          ground[idx(x, y)] = G.FORCEFIELD;
+          obj[idx(x, y)] = O.NONE;
+        }
+    for (let i = vents.length - 1; i >= 0; i--) if (outside(Math.floor(vents[i].x / TILE), Math.floor(vents[i].y / TILE))) vents.splice(i, 1);
+  }
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
       if (x < 2 || y < 2 || x >= N - 2 || y >= N - 2) {
@@ -370,7 +388,7 @@ export function generateMap(seed: number): GameMap {
     const px = tx * TILE + TILE / 2;
     const py = ty * TILE + TILE / 2;
     if (chests.some((ch) => Math.abs(ch.x - px) < TILE * 1.5 && Math.abs(ch.y - py) < TILE * 1.5)) return false;
-    chests.push({ id: chests.length, x: px, y: py, tier: tierAt(px, py) });
+    chests.push({ id: chests.length, x: px, y: py, tier: tierAt(px, py, R ? 76 / R : 1) });
     return true;
   };
   // Coffres de la Corne
@@ -387,17 +405,18 @@ export function generateMap(seed: number): GameMap {
     }
   }
   // Coffres éparpillés
-  for (let t = 0, placed = 0; t < 3000 && placed < CONFIG.loot.scatteredChests; t++) {
+  const scattered = Math.round(CONFIG.loot.scatteredChests * A.chestScale);
+  for (let t = 0, placed = 0; t < 3000 && placed < scattered; t++) {
     const tx = rng.int(3, N - 4);
     const ty = rng.int(3, N - 4);
     const d = Math.sqrt((tx - c) ** 2 + (ty - c) ** 2);
-    if (d < 12) continue;
+    if (d < 12 || (R && d > R - 3)) continue;
     if (chests.some((ch) => Math.abs(ch.x / TILE - tx) < 7 && Math.abs(ch.y / TILE - ty) < 7)) continue;
     if (addChest(tx, ty)) placed++;
   }
 
   return {
-    seed, size: N, ground, obj, biome, reach, sectorBiomes,
+    seed, size: N, arena, radius: R || N / 2, ground, obj, biome, reach, sectorBiomes,
     cx: c * TILE, cy: c * TILE, pedestals, chests, pois, buildings, vents,
   };
 }
@@ -406,9 +425,10 @@ function isWaterG(g: number) {
   return g === G.WATER_DEEP || g === G.WATER;
 }
 
-export function tierAt(px: number, py: number): number {
+/** Rareté d'un coffre selon la distance à la Corne (`stretch` > 1 : petite arène, distances étirées). */
+export function tierAt(px: number, py: number, stretch = 1): number {
   const c = (MAP_TILES / 2) * TILE;
-  const d = Math.sqrt((px - c) ** 2 + (py - c) ** 2);
+  const d = Math.sqrt((px - c) ** 2 + (py - c) ** 2) * stretch;
   const td = CONFIG.loot.tierDistances;
   if (d < td[0]) return 3;
   if (d < td[1]) return 2;

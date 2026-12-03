@@ -69,7 +69,7 @@ export class ClientState {
   acc = 0;
 
   constructor(start: Extract<ServerMsg, { t: 'start' }>) {
-    this.map = generateMap(start.seed);
+    this.map = generateMap(start.seed, start.arena ?? 'large');
     this.you = start.you;
     this.roster = start.roster;
     this.arcade = start.arcade;

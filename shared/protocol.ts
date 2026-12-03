@@ -2,7 +2,7 @@
 // - Messages de contrôle en JSON (texte).
 // - Entrées et snapshots en binaire (ArrayBuffer), positions quantifiées au 1/8 de pixel.
 import type { Appearance, GameEvent, Input } from './sim/types';
-import type { Difficulty } from './config';
+import type { ArenaSize, Difficulty } from './config';
 
 // =============================================================================
 //  Messages JSON
@@ -17,6 +17,8 @@ export interface LobbySettings {
   bots: number; // 0..11
   difficulty: Difficulty;
   arcade: boolean;
+  /** taille de l'arène : 'auto' = selon le nombre de Tributs */
+  arena: ArenaSize | 'auto';
 }
 
 export interface RosterEntry {
@@ -71,6 +73,7 @@ export type ServerMsg =
       seed: number;
       you: number;
       arcade: boolean;
+      arena: ArenaSize;
       roster: RosterEntry[];
       opened: number[];
       objs: [number, number, number][];

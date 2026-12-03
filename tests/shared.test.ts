@@ -62,6 +62,31 @@ describe('génération procédurale', () => {
   });
 });
 
+describe('tailles d’arène', () => {
+  it('petite et moyenne arène : disque jouable, coffres et piédestaux dedans, zone plus courte', () => {
+    for (const arena of ['small', 'medium'] as const) {
+      const m = generateMap(4242, arena);
+      const R = m.radius;
+      const c = MAP_TILES / 2;
+      for (const ch of m.chests) expect(Math.hypot(ch.x / 16 - c, ch.y / 16 - c)).toBeLessThan(R);
+      for (const p of m.pedestals) expect(m.reach[Math.floor(p.y / 16) * MAP_TILES + Math.floor(p.x / 16)]).toBe(1);
+      // rien d'accessible loin hors du disque
+      let outside = 0;
+      for (let y = 0; y < MAP_TILES; y++)
+        for (let x = 0; x < MAP_TILES; x++) if (m.reach[y * MAP_TILES + x] && Math.hypot(x - c, y - c) > R + 3) outside++;
+      expect(outside).toBe(0);
+      expect(m.chests.length).toBeGreaterThan(10);
+      expect(zoneTotalTime(arena)).toBeLessThan(zoneTotalTime('large'));
+    }
+  });
+  it('la grande arène reste la carte d’origine', () => {
+    const a = generateMap(99);
+    const b = generateMap(99, 'large');
+    expect(Buffer.from(a.ground).equals(Buffer.from(b.ground))).toBe(true);
+    expect(a.radius).toBe(MAP_TILES / 2);
+  });
+});
+
 describe('dégâts et armure', () => {
   it("l'armure absorbe les dégâts avant les PV", () => {
     const g = newGame();

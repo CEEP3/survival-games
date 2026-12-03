@@ -168,7 +168,7 @@ export class BotBrain {
     this.sprint = false;
     let attack = false;
     let aimAt: { x: number; y: number; vx: number; vy: number } | null = null;
-    const zone = zoneAt(game.playTime);
+    const zone = zoneAt(game.playTime, game.map.arena);
     const dCenter = Math.hypot(t.x - game.map.cx, t.y - game.map.cy);
 
     // dangers immédiats : éruptions, murs de feu, brume toxique
@@ -417,7 +417,7 @@ export class BotBrain {
   private decide(game: Game, t: Tribute, enemy: Tribute | null, mutt: Mutt | null) {
     const now = game.time;
     const pt = game.playTime;
-    const zone = zoneAt(pt);
+    const zone = zoneAt(pt, game.map.arena);
     const dCenter = Math.hypot(t.x - game.map.cx, t.y - game.map.cy);
     const enemyD = enemy ? Math.hypot(enemy.x - t.x, enemy.y - t.y) : Infinity;
     const power = this.power(t);

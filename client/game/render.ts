@@ -763,7 +763,7 @@ export class WorldRenderer {
     const g = this.zoneG;
     g.clear();
     if (pt < 0) return;
-    const z = zoneAt(pt);
+    const z = zoneAt(pt, this.st.map.arena);
     const { cx, cy } = this.st.map;
     const x0 = this.cam.x - this.w / 2 - 8;
     const y0 = this.cam.y - this.h / 2 - 8;

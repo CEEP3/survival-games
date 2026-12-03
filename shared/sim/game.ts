@@ -6,7 +6,7 @@ import { G, O, GROUND, OBJECT, Biome } from '../tiles';
 import { generateMap, type GameMap, tileIndex, blocksShotAt, nearFreshWater } from '../map';
 import { stepMovement, groundAt, moveBox } from './movement';
 import { addItem, emptyInventory, heldItem, consumeSlot, dropSlot, hasBow } from './inventory';
-import { zoneAt, nightAt, ventState } from './world';
+import { zoneAt, zonePhases, nightAt, ventState } from './world';
 import {
   B_ALT, B_ALT_EDGE, B_ATTACK, B_ATTACK_EDGE, B_DODGE, B_DROP, B_INTERACT, B_SPRINT, B_THROW,
   type GameEvent, type GroundItem, type Hazard, type Input, type MatchSettings, type Mutt, type Parachute,
@@ -61,7 +61,7 @@ export class Game {
   constructor(settings: MatchSettings, players: PlayerSetup[], map?: GameMap) {
     this.settings = settings;
     this.botDmgVsHuman = (CONFIG.bots.difficulty[settings.difficulty] ?? CONFIG.bots.difficulty.normal).dmgVsHuman;
-    this.map = map ?? generateMap(settings.seed);
+    this.map = map ?? generateMap(settings.seed, settings.arena ?? 'large');
     this.rng = new Rng(settings.seed ^ 0x51ed);
     this.chestOpen = new Uint8Array(this.map.chests.length);
     const order = this.rng.shuffle(players.map((_, i) => i));
@@ -825,13 +825,13 @@ export class Game {
   private updateEnvironment() {
     const pt = this.playTime;
     // Zone
-    const z = zoneAt(pt);
+    const z = zoneAt(pt, this.map.arena);
     for (const t of this.tributes) {
       if (!t.alive) continue;
       const d = Math.sqrt((t.x - this.map.cx) ** 2 + (t.y - this.map.cy) ** 2);
       if (d > z.r) this.damage(t, z.dps * DT, ATTACKER_ZONE, 'zone', { silent: true });
     }
-    if (z.showNext && z.phase !== this.zoneAnnounced && z.phase < CONFIG.zone.phases.length) {
+    if (z.showNext && z.phase !== this.zoneAnnounced && z.phase < zonePhases(this.map.arena).phases.length) {
       this.zoneAnnounced = z.phase;
       this.emit({ t: 'zone', phase: z.phase });
     }

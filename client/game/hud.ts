@@ -90,23 +90,34 @@ export class Hud {
     this.bigMap.visible = false;
   }
 
+  /** Partie de la grille montrée sur les cartes (petite arène : recadrée autour du disque jouable). */
+  private get view() {
+    const m = this.st.map;
+    const n = m.arena === 'large' ? MAP_TILES : Math.min(MAP_TILES, 2 * (m.radius + 4));
+    return { o: (MAP_TILES - n) / 2, n };
+  }
+
   /** Carte : 1 px par tuile, décor solide assombri. */
   renderMapCanvas() {
     const m = this.st.map;
-    const [c, ctx] = makeCanvas(MAP_TILES, MAP_TILES);
-    const img = ctx.createImageData(MAP_TILES, MAP_TILES);
-    for (let i = 0; i < MAP_TILES * MAP_TILES; i++) {
-      let col = GROUND_MINI[m.ground[i] as keyof typeof GROUND_MINI] ?? 0x808080;
-      const o = m.obj[i];
-      if (o !== O.NONE && OBJECT[o].solid) col = shade(col, -0.3);
-      if (o === O.HORN) col = 0xf2c14e;
-      img.data[i * 4] = (col >> 16) & 255;
-      img.data[i * 4 + 1] = (col >> 8) & 255;
-      img.data[i * 4 + 2] = col & 255;
-      img.data[i * 4 + 3] = 255;
-    }
+    const { o, n } = this.view;
+    const [c, ctx] = makeCanvas(n, n);
+    const img = ctx.createImageData(n, n);
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const i = (y + o) * MAP_TILES + x + o;
+        const p = y * n + x;
+        let col = GROUND_MINI[m.ground[i] as keyof typeof GROUND_MINI] ?? 0x808080;
+        const ob = m.obj[i];
+        if (ob !== O.NONE && OBJECT[ob].solid) col = shade(col, -0.3);
+        if (ob === O.HORN) col = 0xf2c14e;
+        img.data[p * 4] = (col >> 16) & 255;
+        img.data[p * 4 + 1] = (col >> 8) & 255;
+        img.data[p * 4 + 2] = col & 255;
+        img.data[p * 4 + 3] = 255;
+      }
     ctx.putImageData(img, 0, 0);
-    for (const b of m.buildings) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) px(ctx, x, y, 0x7a3a2a);
+    for (const b of m.buildings) for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) px(ctx, x - o, y - o, 0x7a3a2a);
     return c;
   }
 
@@ -368,7 +379,7 @@ export class Hud {
       g.rect(mx - 2, my - 2, MINI + 4, MINI + 4).fill(INK);
       g.rect(mx - 1, my - 1, MINI + 2, MINI + 2).fill(0xa8743a);
       this.mini.position.set(mx, my);
-      this.drawMapOverlay(this.miniG, MINI / (MAP_TILES * TILE), pt, true);
+      this.drawMapOverlay(this.miniG, MINI / (this.view.n * TILE), pt, true);
       const rem = label(fr.hud.remaining(s.alive), TXT);
       rem.anchor.set(1, 0);
       rem.position.set(W - 6, my + MINI + 4);
@@ -395,7 +406,7 @@ export class Hud {
 
     // --- message de zone (en haut au centre) -----------------------------------
     if (s.phase === 1 && pt >= 0) {
-      const z = zoneAt(pt);
+      const z = zoneAt(pt, this.st.map.arena);
       let msg: string | null = null;
       let col = 0x9ac0ff;
       if (z.shrinking) {
@@ -495,7 +506,7 @@ export class Hud {
       t.anchor.set(0.5, 0);
       t.position.set(W / 2, y - 14);
       this.texts.addChild(t);
-      this.drawMapOverlay(this.bigG, size / (MAP_TILES * TILE), pt, false);
+      this.drawMapOverlay(this.bigG, size / (this.view.n * TILE), pt, false);
     }
 
     // --- tableau des Tributs (Tab) ----------------------------------------------
@@ -507,26 +518,28 @@ export class Hud {
     g.clear();
     const st = this.st;
     const s = st.snap!;
-    const { cx, cy } = st.map;
+    const off = this.view.o * TILE;
+    const cx = st.map.cx - off;
+    const cy = st.map.cy - off;
     if (pt >= 0) {
-      const z = zoneAt(pt);
+      const z = zoneAt(pt, this.st.map.arena);
       if (z.r > 0) g.circle(cx * k, cy * k, z.r * k).stroke({ width: 1, color: 0x9ac0ff });
       if (z.showNext && z.nextR > 0) g.circle(cx * k, cy * k, z.nextR * k).stroke({ width: 1, color: 0xffffff, alpha: 0.9 });
     }
     // colis / festin
-    for (const p of s.parachutes) g.rect(Math.round(p.x * k) - 1, Math.round(p.y * k) - 1, 3, 3).fill(0xffe070);
+    for (const p of s.parachutes) g.rect(Math.round((p.x - off) * k) - 1, Math.round((p.y - off) * k) - 1, 3, 3).fill(0xffe070);
     // Tributs visibles
     const rt = st.renderTime();
     for (const [id, tr] of st.tributes) {
       if (!st.visible(tr) || st.dead.has(id) || id === s.follow) continue;
       const sm = sampleAt(tr.hist, rt);
       if (!sm) continue;
-      g.rect(Math.round(sm.x * k) - 1, Math.round(sm.y * k) - 1, 2, 2).fill(0xe05a4a);
+      g.rect(Math.round((sm.x - off) * k) - 1, Math.round((sm.y - off) * k) - 1, 2, 2).fill(0xe05a4a);
     }
     // soi
     const blink = Math.floor(this.time * 3) % 2 === 0 || !mini;
-    const sx = Math.round(s.me.x * k);
-    const sy = Math.round(s.me.y * k);
+    const sx = Math.round((s.me.x - off) * k);
+    const sy = Math.round((s.me.y - off) * k);
     if (blink) {
       g.rect(sx - 1, sy - 1, 3, 3).fill(0xffffff);
       g.rect(sx, sy, 1, 1).fill(DISTRICT_COLORS[st.roster[s.follow]?.district ?? 0]);

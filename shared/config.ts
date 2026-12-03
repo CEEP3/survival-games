@@ -7,6 +7,21 @@ export const TILE = 16;
 export const MAP_TILES = 160;
 export const MAP_PX = TILE * MAP_TILES;
 
+/** Tailles d'arène. La grille reste de MAP_TILES² tuiles ; une arène plus petite est un disque jouable de `radius`
+ *  tuiles autour de la Corne, entouré du champ de force. La zone et sa durée s'adaptent (`zoneScale`, `timeScale`).
+ *  `large` est la carte d'origine (tout le carré). */
+export const ARENA = {
+  small: { radius: 42, zoneScale: 0.54, timeScale: 0.72, poiScale: 0.35, chestScale: 0.4 },
+  medium: { radius: 58, zoneScale: 0.75, timeScale: 0.86, poiScale: 0.65, chestScale: 0.65 },
+  large: { radius: 0, zoneScale: 1, timeScale: 1, poiScale: 1, chestScale: 1 },
+} as const;
+export type ArenaSize = keyof typeof ARENA;
+export const ARENA_SIZES = Object.keys(ARENA) as ArenaSize[];
+/** Choix automatique selon le nombre total de Tributs (humains + bots). */
+export function arenaForCount(n: number): ArenaSize {
+  return n <= 5 ? 'small' : n <= 9 ? 'medium' : 'large';
+}
+
 export const TICK_RATE = 20;
 export const DT = 1 / TICK_RATE;
 

@@ -58,7 +58,9 @@ export const fr = {
   },
   solo: {
     title: 'Jouer Solo',
-    prompt: 'Niveau des 11 bots adverses :',
+    prompt: 'Niveau des bots adverses :',
+    botCount: 'Nombre de bots',
+    autoArena: (size: string) => `Auto : arène ${size.toLowerCase()} pour ce nombre de Tributs.`,
     go: 'Entrer dans l’arène',
     desc: {
       beginner: 'Bots maladroits et lents à réagir ; leurs coups font moitié moins mal. Idéal pour découvrir.',
@@ -89,6 +91,8 @@ export const fr = {
     bots: 'Bots',
     difficulty: 'Difficulté',
     difficulties: { beginner: 'Débutant', easy: 'Facile', normal: 'Normale', hard: 'Difficile' } as Record<string, string>,
+    arena: 'Taille de l’arène',
+    arenas: { auto: 'Auto', small: 'Petite', medium: 'Moyenne', large: 'Grande' } as Record<string, string>,
     arcade: 'Mode Arcade (sans faim ni soif)',
     start: 'Lancer la partie',
     waitHost: "En attente de l'hôte…",
@@ -150,7 +154,7 @@ export const fr = {
   end: {
     victory: (d: number) => `LE DISTRICT ${d} A SON VAINQUEUR`,
     youWin: 'VOUS ÊTES LE DERNIER DEBOUT !',
-    youPlace: (p: number) => `VOUS TERMINEZ ${p === 1 ? '1ER' : p + 'E'} SUR 12`,
+    youPlace: (p: number, n: number) => `VOUS TERMINEZ ${p === 1 ? '1ER' : p + 'E'} SUR ${n}`,
     recap: 'RÉCAPITULATIF',
     kills: 'Éliminations',
     damage: 'Dégâts infligés',
@@ -158,6 +162,12 @@ export const fr = {
     items: 'Objets trouvés',
     placement: 'Place',
     replay: 'Rejouer',
+    deadTitle: 'Vous êtes tombé',
+    deadPlace: (p: number, n: number) => `Vous terminez ${p}e sur ${n}. Que voulez-vous faire ?`,
+    stay: 'Rester spectateur',
+    stayHint: 'Suivez les survivants jusqu’au vainqueur, discutez et envoyez votre colis de sponsor.',
+    leave: 'Quitter la partie',
+    leaveHost: 'Vous hébergez ce salon : si vous quittez, la partie s’arrête pour tout le monde.',
     menu: 'Menu',
   },
   announce: {

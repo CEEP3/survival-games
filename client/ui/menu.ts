@@ -2,7 +2,7 @@
 import { h, pixText, openModal, btn, slider, closeModal, toast } from './dom';
 import { fr } from '../i18n/fr';
 import { prefs, savePrefs, playerName } from '../settings';
-import { DIFFICULTIES, DISTRICT_COLORS, TILE, type Difficulty } from '@shared/config';
+import { ARENA_SIZES, DIFFICULTIES, DISTRICT_COLORS, TILE, arenaForCount, type ArenaSize, type Difficulty } from '@shared/config';
 import { I, ITEMS } from '@shared/items';
 import { portraitCanvas } from '../gfx/character';
 import { itemAtlas } from '../gfx/items';
@@ -263,36 +263,69 @@ export function openQuick(onCancel: () => void) {
 }
 
 // --- Choix de la difficulté (Solo) ----------------------------------------------------------
-export function openSoloSetup(onStart: (d: Difficulty) => void) {
-  const S = fr.solo;
-  let pick: Difficulty = prefs.soloDifficulty;
-  const desc = h('div', { class: 'muted center', style: 'min-height:2.6em;margin:8px 0' }, '');
+export interface SoloSetup {
+  difficulty: Difficulty;
+  bots: number;
+  arena: ArenaSize;
+}
+
+/** Boutons à choix unique (`.seg`). */
+function segPick<T extends string>(keys: readonly T[], labels: Record<string, string>, value: T, onPick: (k: T) => void) {
   const seg = h('div', { class: 'seg', style: 'justify-content:center;display:flex' });
-  const buttons = DIFFICULTIES.map((k) => {
-    const b = h('button', {}, fr.lobby.difficulties[k]);
+  const buttons = keys.map((k) => {
+    const b = h('button', {}, labels[k]);
     b.onclick = () => {
-      pick = k;
-      refresh();
+      set(k);
+      onPick(k);
     };
     seg.append(b);
     return b;
   });
-  const refresh = () => {
-    buttons.forEach((b, i) => b.classList.toggle('on', DIFFICULTIES[i] === pick));
-    desc.textContent = S.desc[pick];
+  const set = (v: T) => buttons.forEach((b, i) => b.classList.toggle('on', keys[i] === v));
+  set(value);
+  return { el: seg, set };
+}
+
+export function openSoloSetup(onStart: (s: SoloSetup) => void) {
+  const S = fr.solo;
+  let pick: Difficulty = prefs.soloDifficulty;
+  let bots = prefs.soloBots;
+  let arena: ArenaSize | 'auto' = prefs.soloArena;
+  const desc = h('div', { class: 'muted center', style: 'min-height:2.6em;margin:6px 0 10px' }, S.desc[pick]);
+  const diff = segPick(DIFFICULTIES, fr.lobby.difficulties, pick, (k) => {
+    pick = k;
+    desc.textContent = S.desc[k];
+  });
+  const arenaNote = h('div', { class: 'muted center', style: 'min-height:1.3em;margin-top:4px' }, '');
+  const refreshArena = () => {
+    arenaNote.textContent = arena === 'auto' ? S.autoArena(fr.lobby.arenas[arenaForCount(bots + 1)]) : '';
   };
-  refresh();
+  const ar = segPick(['auto', ...ARENA_SIZES] as const, fr.lobby.arenas, arena, (k) => {
+    arena = k;
+    refreshArena();
+  });
+  const botsVal = h('span', { style: 'min-width:30px;display:inline-block' }, String(bots));
+  const bs = slider(bots, (v) => {
+    bots = v;
+    botsVal.textContent = String(v);
+    refreshArena();
+  }, 1, 11, 1);
+  refreshArena();
   const go = () => {
-    savePrefs({ soloDifficulty: pick });
+    savePrefs({ soloDifficulty: pick, soloBots: bots, soloArena: arena });
     closeModal(m.el);
-    onStart(pick);
+    onStart({ difficulty: pick, bots, arena: arena === 'auto' ? arenaForCount(bots + 1) : arena });
   };
   const body = h(
     'div',
     {},
     h('div', { class: 'center', style: 'margin-bottom:8px' }, S.prompt),
-    seg,
+    diff.el,
     desc,
+    h('div', { class: 'row', style: 'justify-content:center' }, h('label', {}, S.botCount), bs, botsVal),
+    h('div', { class: 'center', style: 'margin:10px 0 6px' }, fr.lobby.arena),
+    ar.el,
+    arenaNote,
     h('div', { class: 'end-actions' }, btn(S.go, go)),
   );
   const m = openModal(S.title, body);
@@ -378,17 +411,19 @@ export function openPrivate(hd: LobbyHandlers, initialCode?: string) {
         b.onclick = () => hd.settings({ ...s, difficulty: k });
         diff.append(b);
       }
+      const ar = segPick(['auto', ...ARENA_SIZES] as const, L.arenas, s.arena ?? 'auto', (k) => hd.settings({ ...s, arena: k }));
       const arc = h('input', { type: 'checkbox', checked: s.arcade }) as HTMLInputElement;
       arc.onchange = () => hd.settings({ ...s, arcade: arc.checked });
       settings.append(
         h('div', { class: 'row' }, h('label', {}, L.bots), bs, botsVal),
         h('div', { class: 'row' }, h('label', {}, L.difficulty), diff),
+        h('div', { class: 'row' }, h('label', {}, L.arena), ar.el),
         h('div', { class: 'row' }, h('label', {}, arc, ' ', L.arcade)),
         h('div', { class: 'center' }, btn(L.start, () => hd.start())),
       );
     } else {
       settings.append(
-        h('div', { class: 'muted' }, `${L.bots} : ${s.bots} · ${L.difficulty} : ${L.difficulties[s.difficulty]}${s.arcade ? ' · Arcade' : ''}`),
+        h('div', { class: 'muted' }, `${L.bots} : ${s.bots} · ${L.difficulty} : ${L.difficulties[s.difficulty]} · ${L.arena} : ${L.arenas[s.arena ?? 'auto']}${s.arcade ? ' · Arcade' : ''}`),
         h('div', { class: 'center', style: 'margin:8px' }, L.waitHost),
       );
     }

@@ -141,3 +141,13 @@
 - « Rejouer » garde la connexion au salon pair à pair. Les salons privés démarrent avec des bots en Facile.
 - Correctif : quitter une partie pouvait lever une erreur en libérant les textures du sol.
 - Testé dans Chromium : deux onglets, salon, chat, partie lancée, déplacements de l'invité, départ de l'hôte.
+
+## Après mise en ligne — tailles d'arène et choix à l'élimination
+- **Tailles d'arène** : Petite (disque de 42 tuiles de rayon), Moyenne (58), Grande (la carte d'origine,
+  inchangée). « Auto » choisit selon le nombre de Tributs. Réglage dans la fenêtre Solo et dans les salons privés.
+  La zone, sa durée, le nombre de lieux remarquables et de coffres s'adaptent ; mini-carte et carte recadrées.
+- **Solo** : nombre de bots réglable (1 à 11).
+- **Élimination** : fenêtre « Rester spectateur » / « Quitter la partie » (avec un avertissement pour l'hôte d'un
+  salon pair à pair, dont le départ arrête la partie).
+- Le récapitulatif affiche la place sur le vrai nombre de Tributs (plus « sur 12 » en dur).
+- `npm run sim` alterne les tailles d'arène (4, 8 et 12 Tributs) ; tests ajoutés pour les petites arènes.

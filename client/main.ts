@@ -2,7 +2,7 @@
 import { pixelApp } from './app';
 import { TitleScene } from './scenes/title';
 import { installFrames, h, closeAllModals, toast } from './ui/dom';
-import { buildMenu, openQuick, openPrivate, openSoloSetup } from './ui/menu';
+import { buildMenu, openQuick, openPrivate, openSoloSetup, type SoloSetup } from './ui/menu';
 import { openDressing } from './ui/dressing';
 import { prefs, playerName } from './settings';
 import { unlockAudio, music, sfx } from './audio/synth';
@@ -11,7 +11,6 @@ import { P2PError, P2PGuestTransport, P2PHostTransport } from './net/p2p';
 import { P2P_CODE_LENGTH, SignalError } from './net/signal';
 import type { Profile, ServerMsg } from '@shared/protocol';
 import { randomSeed } from '@shared/rng';
-import type { Difficulty } from '@shared/config';
 import { fr } from './i18n/fr';
 
 const ui = document.getElementById('ui')!;
@@ -97,12 +96,12 @@ function startSolo() {
   openSoloSetup(runSolo);
 }
 
-function runSolo(difficulty: Difficulty) {
+function runSolo(setup: SoloSetup) {
   const t = new WorkerTransport();
   t.onJson = (msg) => {
-    if (msg.t === 'start') enterGame(t, msg, () => runSolo(difficulty));
+    if (msg.t === 'start') enterGame(t, msg, () => runSolo(setup));
   };
-  t.start(profile(), randomSeed(), difficulty);
+  t.start(profile(), randomSeed(), setup);
 }
 
 async function startQuick() {

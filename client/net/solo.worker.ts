@@ -2,7 +2,7 @@
 import { MatchHost } from '@shared/host';
 import { makeBotSetups } from '@shared/sim/setup';
 import { decodeInput, type ClientMsg, type Profile } from '@shared/protocol';
-import { TICK_RATE, type Difficulty } from '@shared/config';
+import { TICK_RATE, type ArenaSize, type Difficulty } from '@shared/config';
 
 let host: MatchHost | null = null;
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -13,12 +13,12 @@ function post(d: ArrayBuffer | string) {
   else (self as any).postMessage(d, [d]);
 }
 
-function start(profile: Profile, seed: number, difficulty: Difficulty) {
+function start(profile: Profile, seed: number, difficulty: Difficulty, bots: number, arena: ArenaSize) {
   stop();
-  const setups = makeBotSetups(seed, 12, [
+  const setups = makeBotSetups(seed, 1 + Math.max(1, Math.min(11, bots)), [
     { name: profile.name, district: profile.district, appearance: profile.appearance, isBot: false },
   ]);
-  host = new MatchHost('solo', { seed, arcade: false, difficulty }, setups);
+  host = new MatchHost('solo', { seed, arcade: false, difficulty, arena }, setups);
   host.addClient(CID, 0, post);
   // pas fixe de 50 ms, avec rattrapage si l'onglet a été ralenti
   let next = performance.now();
@@ -51,7 +51,7 @@ self.onmessage = (ev: MessageEvent) => {
     return;
   }
   if (typeof d === 'object' && d && d.t === 'solo-start') {
-    start(d.profile, d.seed >>> 0, d.difficulty ?? 'normal');
+    start(d.profile, d.seed >>> 0, d.difficulty ?? 'normal', Number(d.bots) || 11, d.arena ?? 'large');
     return;
   }
   // outil de débogage (?debug) : déclencher un événement des Organisateurs ciblant le joueur
