@@ -5,7 +5,7 @@ import { CONFIG, MAP_TILES, TILE, DISTRICT_COLORS } from '@shared/config';
 import { O, OBJECT } from '@shared/tiles';
 import { I, ITEMS, QUIVER_MAX } from '@shared/items';
 import { zoneAt } from '@shared/sim/world';
-import { textTexture } from '../gfx/font';
+import { textTexture, wrap } from '../gfx/font';
 import { canvasTexture, makeCanvas, px, shade } from '../gfx/pixel';
 import { GROUND_MINI } from '../gfx/tiles';
 import { itemAtlas } from '../gfx/items';
@@ -134,8 +134,11 @@ export class Hud {
   }
 
   announce(text: string) {
-    this.announceS?.destroy();
-    const lines = text.length > 70 ? splitHalf(text) : [text];
+    this.announceS?.destroy({ children: true });
+    // largeur libre entre les barres (gauche) et la mini-carte (droite)
+    const side = Math.max(112, MINI + 14);
+    const maxW = Math.max(160, this.w - side * 2);
+    const lines = wrap(text, maxW);
     const c = new Container();
     lines.forEach((l, i) => {
       const s = label(l, 0xfff0b0);
@@ -145,7 +148,7 @@ export class Hud {
     });
     this.announceS = c;
     this.root.addChild(c);
-    this.announceT = 6;
+    this.announceT = 4 + lines.length * 1.5;
   }
 
   killFeed(victim: number, killer: number, cause: string) {
@@ -576,12 +579,4 @@ export class Hud {
     this.root.destroy({ children: true });
     for (const t of this.portraits.values()) t.destroy(true);
   }
-}
-
-function splitHalf(s: string): string[] {
-  const mid = Math.floor(s.length / 2);
-  let i = s.lastIndexOf(' ', mid);
-  if (i < 0) i = s.indexOf(' ', mid);
-  if (i < 0) return [s];
-  return [s.slice(0, i), s.slice(i + 1)];
 }

@@ -58,3 +58,13 @@ Points non précisés dans le cahier des charges, et choix retenus (les plus sim
 - En spectateur, le serveur suit d'abord le tueur s'il est vivant ; ← → envoie `spectate` vers un autre survivant.
 - Le **test de charge** mesure le 99e centile du temps de tick (anneau des 1 200 derniers ticks par partie) plutôt
   que le pire tick isolé, qui dépend surtout des pauses du ramasse-miettes et de la compilation JIT au démarrage.
+
+## Équilibrage
+- Mesures faites avec `npm run sim` (parties 100 % bots). Répartition des morts constatée : environ la moitié des
+  Tributs tombe dans la première minute (le « bain de sang » de la Corne, voulu), puis les éliminations
+  s'étalent jusqu'à la fermeture de la zone. La zone est donc le principal levier de la durée totale.
+- Mêlée à **cible unique** (la plus proche dans l'arc de 1,1 rad) : le fauchage de plusieurs cibles rendait la
+  Corne beaucoup trop meurtrière une fois les 11 bots regroupés dessus.
+- **Ouverture de 12 s** (`CONFIG.bots.openingGrace`) : les bots ne voient comme ennemis que leur agresseur ou,
+  pour les fonceurs armés, un Tribut au contact ; un bot désarmé attaqué fuit. Un joueur qui découvre le jeu n'est
+  plus éliminé avant d'avoir compris les contrôles.

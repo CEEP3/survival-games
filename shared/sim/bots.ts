@@ -455,13 +455,17 @@ export class BotBrain {
       return;
     }
 
-    // 4. Combat
+    // 4. Combat (pendant l'ouverture, un bot désarmé fuit son agresseur au lieu de riposter aux poings)
+    if (enemy && pt < BC.openingGrace && !t.inv.some((s) => weaponScore(s.id) > weaponScore(I.FISTS))) {
+      this.state = 'flee';
+      return;
+    }
     if (enemy) {
       const theirPower = this.power(enemy);
       let engage = true;
       if (this.profile === 'scavenger')
         engage = power >= theirPower * 0.9 || enemyD < 3 * TILE || t.id === enemy.lastHitBy || pt > 240;
-      if (this.profile === 'flanker') engage = enemyD < 12 * TILE || power > theirPower;
+      if (this.profile === 'flanker') engage = enemyD < 8 * TILE || power > theirPower * 1.1;
       if (t.hp < 30 && enemyD > 5 * TILE && !hasBow(t)) engage = false;
       if (engage) {
         this.state = 'fight';
@@ -486,7 +490,7 @@ export class BotBrain {
 
     // 6. Se cacher (nuit ou blessé sans soin)
     const night = nightAt(pt).night;
-    if ((night && this.profile !== 'rusher' && this.rng.chance(0.5)) || (t.hp < 35 && !hasHeal)) {
+    if ((night && this.profile !== 'rusher' && this.rng.chance(0.8)) || (t.hp < 35 && !hasHeal)) {
       if (!this.hideSpot || Math.hypot(this.hideSpot.x - t.x, this.hideSpot.y - t.y) > 14 * TILE) this.hideSpot = this.findCamo(game, t);
       if (this.hideSpot && Math.hypot(this.hideSpot.x - game.map.cx, this.hideSpot.y - game.map.cy) < safeR - margin) {
         this.state = 'hide';

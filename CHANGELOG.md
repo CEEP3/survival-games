@@ -92,3 +92,13 @@
   (test unitaire ajouté).
 - Fil des éliminations : les morts dues à l'arène (feu, zone, lave…) affichent leur cause ; seul le nom des
   tueurs reste secret pour les Tributs vivants.
+
+## M10 — Équilibrage et finitions
+- Durée des parties : zone étirée (attentes ×1,35 et rayons intermédiaires plus larges, fermeture complète en
+  8,7 min). Parties 100 % bots : 6,2 min en moyenne (4,5 à 7,3 min) contre 4,4 min avant.
+- Ouverture : un bot désarmé attaqué pendant les 12 premières secondes fuit au lieu de riposter aux poings, ce qui
+  évite les réactions en chaîne (une partie pouvait se finir en 30 s).
+- Les annonces des Organisateurs passent à la ligne dans la largeur libre entre les barres et la mini-carte.
+- Texte du mode spectateur placé au-dessus des emplacements, flèches ← → ajoutées à la police.
+- Options effectivement appliquées en jeu : volumes (général, musique, effets), secousses, densité des particules,
+  chiffres de dégâts, disposition du clavier.
