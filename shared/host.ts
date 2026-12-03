@@ -33,6 +33,9 @@ export class MatchHost {
   finished = false;
   lastTickMs = 0;
   maxTickMs = 0;
+  /** Derniers temps de tick (anneau) pour les statistiques de charge. */
+  tickSamples = new Float32Array(1200);
+  tickCount = 0;
 
   constructor(
     public mode: GameMode,
@@ -129,6 +132,7 @@ export class MatchHost {
     const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();
     this.lastTickMs = t1 - t0;
     this.maxTickMs = Math.max(this.maxTickMs, this.lastTickMs);
+    this.tickSamples[this.tickCount++ % this.tickSamples.length] = this.lastTickMs;
   }
 
   private followTarget(c: HostClient): number {
@@ -244,3 +248,12 @@ export class MatchHost {
 }
 
 export const TICK_MS = 1000 / TICK_RATE;
+
+/** Moyenne et 99e centile des derniers ticks d'un hôte. */
+export function tickStats(h: MatchHost): { avg: number; p99: number; n: number } {
+  const n = Math.min(h.tickCount, h.tickSamples.length);
+  if (!n) return { avg: 0, p99: 0, n: 0 };
+  const arr = Array.from(h.tickSamples.subarray(0, n)).sort((a, b) => a - b);
+  const avg = arr.reduce((a, b) => a + b, 0) / n;
+  return { avg, p99: arr[Math.min(n - 1, Math.floor(n * 0.99))], n };
+}

@@ -1,6 +1,6 @@
 // Salons : Partie Rapide (matchmaking) et Salons Privés (code à 5 lettres).
 import { randomBytes } from 'node:crypto';
-import { MatchHost } from '@shared/host';
+import { MatchHost, tickStats } from '@shared/host';
 import { CONFIG, MAX_TRIBUTES, TICK_RATE } from '@shared/config';
 import type { ClientMsg, LobbySettings, Profile, ServerMsg } from '@shared/protocol';
 import { decodeInput } from '@shared/protocol';
@@ -250,11 +250,21 @@ export class RoomManager {
   stats() {
     let players = 0;
     let matches = 0;
+    let worst = this.worstTick;
+    let avgSum = 0;
+    let p99 = 0;
     for (const r of this.rooms.values()) {
       players += r.players.filter((p) => p.connected).length;
-      if (r.inMatch) matches++;
+      if (r.inMatch && r.host) {
+        matches++;
+        const ts = tickStats(r.host);
+        avgSum += ts.avg;
+        p99 = Math.max(p99, ts.p99);
+        worst = Math.max(worst, r.host.maxTickMs);
+      }
     }
-    return { rooms: this.rooms.size, matches, players, worstTickMs: Number(this.worstTick.toFixed(2)) };
+    const r2 = (v: number) => Number(v.toFixed(3));
+    return { rooms: this.rooms.size, matches, players, avgTickMs: r2(matches ? avgSum / matches : 0), p99TickMs: r2(p99), worstTickMs: r2(worst) };
   }
 
   connect(conn: Conn): Session {

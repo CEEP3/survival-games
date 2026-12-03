@@ -35,3 +35,45 @@
   d'attente et geste de l'arme en vitrine tenue en main.
 - District (12 couleurs), 8 coupes, 6 tenues, 7 signes distinctifs, palettes de carnation, cheveux et yeux,
   bouton « Au hasard ». Sauvegarde locale immédiate.
+
+## M4 — Monde jouable
+- Rendu du sol par blocs de 16×16 tuiles dessinés une seule fois puis mis en cache, avec écume sur les rives, faces
+  de falaise, bords de lave lumineux et liseré du champ de force.
+- Décor créé à la demande pour les tuiles visibles seulement, recyclé (pool) et trié en Y avec les Tributs ; toits
+  des cabanes qui s'effacent quand on entre.
+- Caméra centrée lissée, bornée aux limites de l'arène, secousses (désactivables).
+
+## M5 — Tributs, combat et objets
+- Tributs animés (attente, marche, attaque, arc, lancer, dégâts) orientés selon la visée, arme tenue qui pivote avec
+  arc de frappe, camouflage semi-transparent, nage, immobilisation, barre de PV au-dessus des autres Tributs.
+- Projectiles (flèches, pierres, armes lancées qui tournoient), objets au sol, pièges, coffres qui s'ouvrent,
+  fumée de la corne de brume, corps des éliminés, particules et chiffres de dégâts.
+- Entrées clavier/souris (AZERTY ou QWERTY), envoi à 20 Hz, prédiction locale du mouvement avec réconciliation et
+  correction douce ; interpolation des autres entités à ~100 ms.
+
+## M6 — HUD et règles de survie
+- Barres PV (avec traînée), armure, endurance, énergie et hydratation (masquées en mode arcade), statuts.
+- 4 emplacements + carquois, nom de l'objet tenu, barre de charge de l'arc et de progression d'action, invites
+  contextuelles (ramasser, ouvrir, boire).
+- Mini-carte (zone actuelle et suivante, Tributs visibles, colis), compteur de Tributs restants, chrono, fil des
+  éliminations, messages de zone, annonces des Organisateurs, bandeaux (gong, canon, victoire).
+- Tableau des Tributs (Tab), carte de l'arène (M), portraits des tombés à la tombée de la nuit, compte à rebours
+  des piédestaux.
+- Nuit (voile avec rayon de vision tramé), brume du marais, blizzard, mur de feu, brume toxique, bouches de lave
+  qui préviennent avant d'entrer en éruption, colis parachutés, zone rendue avec la prochaine limite en pointillés.
+
+## M7 — Solo complet
+- Partie Solo contre 11 bots dans un Web Worker (hors ligne) : pause réelle avec Échap, mode spectateur à la mort
+  (← → pour changer de Tribut), récapitulatif de fin (place, éliminations, dégâts, objets, temps de survie) avec
+  Rejouer / Menu.
+- Sons spatialisés (panoramique et volume selon la position à l'écran), pas selon la surface, compte à rebours,
+  musique selon le biome et la nuit.
+
+## M8 — Multijoueur
+- Même session de jeu pour le Solo, la Partie rapide et le Salon privé ; reconnexion automatique pendant 15 s
+  (jeton de session), resynchronisation du décor et des coffres à la reprise.
+- Chat des spectateurs (Entrée) en ligne.
+- `/health` expose le tick moyen, le 99e centile et le pire tick des parties en cours.
+- `npm run bots:load` : lance le vrai serveur et connecte 12 clients WebSocket par salon qui jouent au hasard à
+  20 Hz ; échoue si le p99 du tick dépasse 5 ms. Résultat de référence : 4 salons × 12 joueurs, tick moyen
+  ≈ 0,4 ms, p99 ≈ 1,9 ms.

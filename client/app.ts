@@ -1,5 +1,6 @@
 // Application PixiJS : résolution interne basse (~480×270), mise à l'échelle entière, sans anticrénelage.
 import { Application, Container } from 'pixi.js';
+import 'pixi.js/graphics';
 
 export interface Scene {
   root: Container;

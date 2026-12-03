@@ -39,3 +39,22 @@ Points non précisés dans le cahier des charges, et choix retenus (les plus sim
   `KeyboardEvent.key`) ; les flèches fonctionnent toujours. Par défaut, AZERTY si la langue du navigateur est le
   français.
 - Le Dressing propose 4 orientations (le profil gauche est le miroir du profil droit).
+- Le **HUD de jeu est dessiné dans PixiJS** (même résolution que le monde, donc parfaitement net et cohérent) ;
+  seules les fenêtres qui demandent des clics ou du texte (pause, récapitulatif, chat) restent en DOM.
+- `pixi.js/graphics` est importé explicitement dans `client/app.ts` : sans cet import, le build de production de
+  Vite ne gardait pas le pipeline de rendu des `Graphics`, qui ne s'affichaient alors plus du tout (sans erreur).
+- Le sol est découpé en **blocs de 16×16 tuiles** rendus sur canvas une fois puis mis en cache ; le décor n'existe
+  en sprites que pour les tuiles proches de la caméra (création à la demande + pool), ce qui garde quelques
+  centaines de sprites au plus sur une carte de 25 600 tuiles.
+- Rayon de vision de nuit, du marais et du blizzard : un sprite de « voile percé » (dégradé tramé en 6 niveaux,
+  pour rester pixel) centré sur le Tribut, complété par 4 rectangles. Aucun shader requis (marche aussi en Canvas).
+
+## Réseau
+- **Prédiction** : le client applique la même fonction partagée `stepMovement` que le serveur à chaque entrée
+  envoyée ; à chaque snapshot il repart de l'état autoritaire (dont `lastSeq`), rejoue les entrées non confirmées et
+  absorbe l'écart restant par une correction qui décroît en ~100 ms (au-delà de 24 px, on se recale d'un coup).
+  Les actions (attaques, ramassage) ne sont pas prédites : leur effet arrive avec le snapshot suivant.
+- **Interpolation** des autres entités 100 ms dans le passé, avec une horloge serveur estimée et lissée.
+- En spectateur, le serveur suit d'abord le tueur s'il est vivant ; ← → envoie `spectate` vers un autre survivant.
+- Le **test de charge** mesure le 99e centile du temps de tick (anneau des 1 200 derniers ticks par partie) plutôt
+  que le pire tick isolé, qui dépend surtout des pauses du ramasse-miettes et de la compilation JIT au démarrage.
