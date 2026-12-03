@@ -522,7 +522,14 @@ export class GameSession implements Scene {
     }
     const local = st.canPredict() ? st.localPos(this.alpha) : null;
     this.world.render(dt, local, this.input.aim);
-    this.hud.update(dt, { prompt: this.prompt(local), sponsor: this.sponsorHint() });
+    let prompt = this.prompt(local);
+    if (this.touch) {
+      // sur écran tactile : le bouton Action affiche ce qui est à portée, sans la touche E
+      prompt = prompt ? prompt.replace(/^E : /, '') : null;
+      this.touch.setAction(prompt ? prompt.split(' ')[0].toLowerCase().replace(/^./, (c) => c.toUpperCase()) : null);
+      this.touch.layout(pixelApp.scale);
+    }
+    this.hud.update(dt, { prompt, sponsor: this.sponsorHint() });
     this.ambient(dt, local);
   }
 
@@ -536,10 +543,40 @@ export class GameSession implements Scene {
     return Math.atan2(my - sy, mx - sx);
   }
 
+  /** Visée tactile : à la main si on glisse depuis Attaque, sinon l'ennemi visible le plus proche, sinon la
+   *  direction du déplacement, sinon la dernière visée. */
+  private touchAim(local: { x: number; y: number } | null): number {
+    const st = this.st;
+    const s = st.snap;
+    if (this.touch?.manualAim != null) return this.touch.manualAim;
+    if (s) {
+      const px = local?.x ?? s.me.x;
+      const py = local?.y ?? s.me.y;
+      let best = (9 * TILE) ** 2;
+      let aim: number | null = null;
+      const rt = st.renderTime();
+      for (const [id, tr] of st.tributes) {
+        if (id === st.you || st.dead.has(id) || !st.visible(tr)) continue;
+        const sm = sampleAt(tr.hist, rt);
+        if (!sm) continue;
+        const d = (sm.x - px) ** 2 + (sm.y - py) ** 2;
+        if (d < best) {
+          best = d;
+          aim = Math.atan2(sm.y - py, sm.x - px);
+        }
+      }
+      if (aim !== null) return aim;
+    }
+    const m = this.input.touchMove;
+    if (m) return Math.atan2(m.y, m.x);
+    return this.input.aim;
+  }
+
   private sendInput() {
     const st = this.st;
     if (!st.snap) return;
     const local = st.canPredict() ? st.localPos(1) : null;
+    if (this.touch) this.input.touchAim = this.touchAim(local);
     const inp = this.input.build(this.aimFrom(local));
     if (st.spectating) return;
     this.t.sendBinary(encodeInput(inp));

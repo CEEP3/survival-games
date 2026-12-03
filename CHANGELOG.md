@@ -151,3 +151,10 @@
   salon pair à pair, dont le départ arrête la partie).
 - Le récapitulatif affiche la place sur le vrai nombre de Tributs (plus « sur 12 » en dur).
 - `npm run sim` alterne les tailles d'arène (4, 8 et 12 Tributs) ; tests ajoutés pour les petites arènes.
+
+## Après mise en ligne — commandes tactiles façon manette
+- Gros bouton **ATTAQUE** à droite (maintenir = attaquer ou bander l'arc). Visée automatique sur l'ennemi visible
+  le plus proche (sinon dans le sens de la marche) ; glisser depuis le bouton pour viser à la main.
+- Autour : **Action** (affiche « Ramasser », « Ouvrir » ou « Boire » et s'illumine quand c'est possible),
+  **Esquive**, **Lancer**, **Objet ▸**, **Lâcher**. Joystick de déplacement toujours visible à gauche.
+- Détection des écrans tactiles plus large (tablettes) ; conseil de passer en paysage en mode portrait.
