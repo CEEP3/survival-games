@@ -54,7 +54,7 @@ export function profileFor(i: number): BotProfile {
 export class BotBrain {
   state: BotState = 'loot';
   private rng: Rng;
-  private diff: { aimError: number; reaction: number; caution: number };
+  private diff: { aimError: number; reaction: number; caution: number; dmgVsHuman: number };
   private target = -1;
   private targetMutt = -1;
   private spottedAt = 0;

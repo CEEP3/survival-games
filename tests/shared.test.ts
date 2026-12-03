@@ -97,6 +97,17 @@ describe('dégâts et armure', () => {
     expect(b.hp).toBeLessThan(100);
     expect(c.hp).toBe(100);
   });
+  it('niveau Débutant : un bot inflige moins de dégâts à un humain, pas à un autre bot', () => {
+    const setups = makeBotSetups(7, 3, [human('A')]);
+    const g = new Game({ seed: 7, arcade: false, difficulty: 'beginner' }, setups);
+    skipPedestal(g);
+    const [h0, b1, b2] = g.tributes;
+    expect(h0.isBot).toBe(false);
+    g.damage(h0, 20, b1.id, 'test', {});
+    expect(h0.hp).toBeCloseTo(100 - 20 * CONFIG.bots.difficulty.beginner.dmgVsHuman);
+    g.damage(b2, 20, b1.id, 'test', {});
+    expect(b2.hp).toBe(80);
+  });
   it('pas de dégâts pendant les piédestaux', () => {
     const g = newGame();
     const t = g.tributes[0];

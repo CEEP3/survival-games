@@ -68,3 +68,7 @@ Points non précisés dans le cahier des charges, et choix retenus (les plus sim
 - **Ouverture de 12 s** (`CONFIG.bots.openingGrace`) : les bots ne voient comme ennemis que leur agresseur ou,
   pour les fonceurs armés, un Tribut au contact ; un bot désarmé attaqué fuit. Un joueur qui découvre le jeu n'est
   plus éliminé avant d'avoir compris les contrôles.
+- **Niveaux de bots** : la seule précision des bots ne suffisait pas à les rendre battables par un débutant (ils
+  restent nombreux et coordonnés). Le multiplicateur `dmgVsHuman` ne s'applique qu'aux coups d'un bot sur un
+  humain : les combats entre bots, donc la durée des parties et l'équilibrage mesuré par `npm run sim`, ne changent
+  pas. Le Solo démarre en Facile par défaut, Normale restant le niveau de référence des parties en ligne.

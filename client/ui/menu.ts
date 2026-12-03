@@ -2,7 +2,7 @@
 import { h, pixText, openModal, btn, slider, closeModal, toast } from './dom';
 import { fr } from '../i18n/fr';
 import { prefs, savePrefs, playerName } from '../settings';
-import { DISTRICT_COLORS, TILE } from '@shared/config';
+import { DIFFICULTIES, DISTRICT_COLORS, TILE, type Difficulty } from '@shared/config';
 import { I, ITEMS } from '@shared/items';
 import { portraitCanvas } from '../gfx/character';
 import { itemAtlas } from '../gfx/items';
@@ -262,6 +262,42 @@ export function openQuick(onCancel: () => void) {
   };
 }
 
+// --- Choix de la difficulté (Solo) ----------------------------------------------------------
+export function openSoloSetup(onStart: (d: Difficulty) => void) {
+  const S = fr.solo;
+  let pick: Difficulty = prefs.soloDifficulty;
+  const desc = h('div', { class: 'muted center', style: 'min-height:2.6em;margin:8px 0' }, '');
+  const seg = h('div', { class: 'seg', style: 'justify-content:center;display:flex' });
+  const buttons = DIFFICULTIES.map((k) => {
+    const b = h('button', {}, fr.lobby.difficulties[k]);
+    b.onclick = () => {
+      pick = k;
+      refresh();
+    };
+    seg.append(b);
+    return b;
+  });
+  const refresh = () => {
+    buttons.forEach((b, i) => b.classList.toggle('on', DIFFICULTIES[i] === pick));
+    desc.textContent = S.desc[pick];
+  };
+  refresh();
+  const go = () => {
+    savePrefs({ soloDifficulty: pick });
+    closeModal(m.el);
+    onStart(pick);
+  };
+  const body = h(
+    'div',
+    {},
+    h('div', { class: 'center', style: 'margin-bottom:8px' }, S.prompt),
+    seg,
+    desc,
+    h('div', { class: 'end-actions' }, btn(S.go, go)),
+  );
+  const m = openModal(S.title, body);
+}
+
 // --- Salon Privé --------------------------------------------------------------------------
 export interface LobbyHandlers {
   host(): void;
@@ -328,7 +364,7 @@ export function openPrivate(hd: LobbyHandlers, initialCode?: string) {
       }, 0, 11, 1);
       bs.addEventListener('change', () => hd.settings({ ...s, bots: Number(bs.value) }));
       const diff = h('div', { class: 'seg' });
-      for (const k of ['easy', 'normal', 'hard'] as const) {
+      for (const k of DIFFICULTIES) {
         const b = h('button', { class: s.difficulty === k ? 'on' : '' }, L.difficulties[k]);
         b.onclick = () => hd.settings({ ...s, difficulty: k });
         diff.append(b);

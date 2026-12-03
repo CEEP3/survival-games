@@ -1,7 +1,7 @@
 // Salons : Partie Rapide (matchmaking) et Salons Privés (code à 5 lettres).
 import { randomBytes } from 'node:crypto';
 import { MatchHost, tickStats } from '@shared/host';
-import { CONFIG, MAX_TRIBUTES, TICK_RATE } from '@shared/config';
+import { CONFIG, DIFFICULTIES, MAX_TRIBUTES, TICK_RATE } from '@shared/config';
 import type { ClientMsg, LobbySettings, Profile, ServerMsg, StatLine } from '@shared/protocol';
 
 export interface LeaderEntry {
@@ -405,7 +405,7 @@ export class RoomManager {
         const st = msg.settings;
         r.settings = {
           bots: Math.max(0, Math.min(11, Math.floor(Number(st.bots) || 0))),
-          difficulty: (['easy', 'normal', 'hard'] as const).includes(st.difficulty) ? st.difficulty : 'normal',
+          difficulty: DIFFICULTIES.includes(st.difficulty) ? st.difficulty : 'normal',
           arcade: !!st.arcade,
         };
         r.broadcastLobby();

@@ -56,6 +56,17 @@ export const fr = {
     on: 'Oui',
     off: 'Non',
   },
+  solo: {
+    title: 'Jouer Solo',
+    prompt: 'Niveau des 11 bots adverses :',
+    go: 'Entrer dans l’arène',
+    desc: {
+      beginner: 'Bots maladroits et lents à réagir ; leurs coups font moitié moins mal. Idéal pour découvrir.',
+      easy: 'Bots peu précis, dégâts réduits contre vous. Pour apprendre à se battre.',
+      normal: 'Le niveau de référence : les bots visent bien et fuient quand ils sont blessés.',
+      hard: 'Bots rapides et précis, qui frappent un peu plus fort. Pour les Tributs aguerris.',
+    } as Record<string, string>,
+  },
   quick: {
     title: 'PARTIE RAPIDE',
     searching: 'Recherche de Tributs…',
@@ -75,7 +86,7 @@ export const fr = {
     players: 'Tributs',
     bots: 'Bots',
     difficulty: 'Difficulté',
-    difficulties: { easy: 'Facile', normal: 'Normale', hard: 'Difficile' } as Record<string, string>,
+    difficulties: { beginner: 'Débutant', easy: 'Facile', normal: 'Normale', hard: 'Difficile' } as Record<string, string>,
     arcade: 'Mode Arcade (sans faim ni soif)',
     start: 'Lancer la partie',
     waitHost: "En attente de l'hôte…",

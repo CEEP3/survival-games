@@ -1,7 +1,7 @@
 // Partie 100 % bots en accéléré : `npm run sim -- --fast [--games 50] [--seed 123]`
 import { Game } from '@shared/sim/game';
 import { makeBotSetups } from '@shared/sim/setup';
-import { TICK_RATE } from '@shared/config';
+import { DIFFICULTIES, TICK_RATE } from '@shared/config';
 
 const args = process.argv.slice(2);
 const getArg = (k: string, d: number) => {
@@ -18,7 +18,7 @@ let totalTicks = 0;
 let maxTick = 0;
 for (let g = 0; g < games; g++) {
   const seed = baseSeed + g * 7717;
-  const difficulty = (['easy', 'normal', 'hard'] as const)[g % 3];
+  const difficulty = DIFFICULTIES[g % DIFFICULTIES.length];
   const game = new Game({ seed, arcade: false, difficulty }, makeBotSetups(seed, 12, []));
   const limit = 15 * 60 * TICK_RATE;
   let ticks = 0;

@@ -2,13 +2,14 @@
 import { pixelApp } from './app';
 import { TitleScene } from './scenes/title';
 import { installFrames, h, closeAllModals, toast } from './ui/dom';
-import { buildMenu, openQuick, openPrivate } from './ui/menu';
+import { buildMenu, openQuick, openPrivate, openSoloSetup } from './ui/menu';
 import { openDressing } from './ui/dressing';
 import { prefs, playerName } from './settings';
 import { unlockAudio, music, sfx } from './audio/synth';
 import { WsTransport, WorkerTransport, type Transport } from './net/transport';
 import type { Profile, ServerMsg } from '@shared/protocol';
 import { randomSeed } from '@shared/rng';
+import type { Difficulty } from '@shared/config';
 import { fr } from './i18n/fr';
 
 const ui = document.getElementById('ui')!;
@@ -85,11 +86,15 @@ async function enterGame(t: Transport, start: Extract<ServerMsg, { t: 'start' }>
 
 function startSolo() {
   unlockAudio();
+  openSoloSetup(runSolo);
+}
+
+function runSolo(difficulty: Difficulty) {
   const t = new WorkerTransport();
   t.onJson = (msg) => {
-    if (msg.t === 'start') enterGame(t, msg, startSolo);
+    if (msg.t === 'start') enterGame(t, msg, () => runSolo(difficulty));
   };
-  t.start(profile(), randomSeed(), 'normal');
+  t.start(profile(), randomSeed(), difficulty);
 }
 
 async function startQuick() {

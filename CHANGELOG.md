@@ -123,3 +123,10 @@
 - **Classement de session** (bouton trophée du menu) : vos parties dans cet onglet (tous modes, Solo compris) et
   le top 10 du serveur depuis son démarrage (`GET /leaderboard`), classé par victoires, puis éliminations, puis
   meilleure place.
+
+## Après mise en ligne — niveaux des bots
+- Choix du niveau des bots avant chaque partie Solo (fenêtre « Jouer Solo »), mémorisé dans les préférences :
+  **Débutant** (nouveau), Facile (par défaut), Normale, Difficile. Le niveau Débutant est aussi proposé dans les
+  salons privés.
+- Chaque niveau règle la précision, le temps de réaction, la prudence et un multiplicateur des dégâts infligés
+  par un bot à un joueur humain (×0,45 / ×0,7 / ×1 / ×1,15). « Rejouer » garde le niveau choisi.

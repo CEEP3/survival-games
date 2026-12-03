@@ -151,10 +151,13 @@ export const CONFIG = {
     chaseGiveUp: 20 * TILE,
     healThreshold: 40,
     fleeThreshold: 28,
+    /** aimError : imprécision (rad) ; reaction : délai avant d'agir (s) ; caution : tendance à fuir ;
+     *  dmgVsHuman : multiplicateur des dégâts infligés par un bot à un joueur humain (pas entre bots). */
     difficulty: {
-      easy: { aimError: 0.35, reaction: 0.7, caution: 0.3 },
-      normal: { aimError: 0.17, reaction: 0.4, caution: 0.5 },
-      hard: { aimError: 0.07, reaction: 0.2, caution: 0.7 },
+      beginner: { aimError: 0.55, reaction: 1.1, caution: 0.2, dmgVsHuman: 0.45 },
+      easy: { aimError: 0.35, reaction: 0.75, caution: 0.3, dmgVsHuman: 0.7 },
+      normal: { aimError: 0.17, reaction: 0.4, caution: 0.5, dmgVsHuman: 1 },
+      hard: { aimError: 0.07, reaction: 0.2, caution: 0.7, dmgVsHuman: 1.15 },
     },
   },
   // --- Réseau ----------------------------------------------------------------
@@ -170,6 +173,7 @@ export const CONFIG = {
 } as const;
 
 export type Difficulty = keyof typeof CONFIG.bots.difficulty;
+export const DIFFICULTIES = Object.keys(CONFIG.bots.difficulty) as Difficulty[];
 
 export const DISTRICT_COLORS = [
   0xd94141, // 1 rouge

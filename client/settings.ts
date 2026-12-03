@@ -1,6 +1,7 @@
 // Préférences locales (localStorage, lectures et écritures protégées par try/catch).
 import type { Appearance } from '@shared/sim/types';
 import { I } from '@shared/items';
+import { DIFFICULTIES, type Difficulty } from '@shared/config';
 
 export interface Prefs {
   name: string;
@@ -14,6 +15,7 @@ export interface Prefs {
   particles: 0 | 1 | 2;
   layout: 'azerty' | 'qwerty';
   damageNumbers: boolean;
+  soloDifficulty: Difficulty;
 }
 
 const KEY = 'survival-games.prefs.v1';
@@ -40,6 +42,7 @@ function defaults(): Prefs {
     particles: 2,
     layout,
     damageNumbers: true,
+    soloDifficulty: 'easy',
   };
 }
 
@@ -49,6 +52,7 @@ function load(): Prefs {
     const raw = localStorage.getItem(KEY);
     if (!raw) return d;
     const p = JSON.parse(raw);
+    if (!DIFFICULTIES.includes(p.soloDifficulty)) delete p.soloDifficulty;
     return { ...d, ...p, appearance: { ...d.appearance, ...(p.appearance ?? {}) } };
   } catch {
     return d;

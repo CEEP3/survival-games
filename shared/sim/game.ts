@@ -27,6 +27,7 @@ export const ATTACKER_ZONE = -3;
 export class Game {
   map: GameMap;
   settings: MatchSettings;
+  private botDmgVsHuman = 1;
   rng: Rng;
   time = 0;
   tick = 0;
@@ -59,6 +60,7 @@ export class Game {
 
   constructor(settings: MatchSettings, players: PlayerSetup[], map?: GameMap) {
     this.settings = settings;
+    this.botDmgVsHuman = (CONFIG.bots.difficulty[settings.difficulty] ?? CONFIG.bots.difficulty.normal).dmgVsHuman;
     this.map = map ?? generateMap(settings.seed);
     this.rng = new Rng(settings.seed ^ 0x51ed);
     this.chestOpen = new Uint8Array(this.map.chests.length);
@@ -644,6 +646,7 @@ export class Game {
     o: { kbx?: number; kby?: number; bleed?: boolean; silent?: boolean },
   ) {
     if (!t.alive || amount <= 0 || this.phase !== 'play') return;
+    if (attacker >= 0 && !t.isBot && this.tributes[attacker]?.isBot) amount *= this.botDmgVsHuman;
     let rest = amount;
     let armorHit = false;
     const direct = !o.silent && cause !== 'zone';
