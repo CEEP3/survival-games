@@ -143,11 +143,11 @@ export class Director {
   }
 
   /** Colis de sponsor : cible les Tributs spectaculaires ou en difficulté. */
-  sponsor() {
+  sponsor(forced?: Tribute, byName?: string) {
     const g = this.game;
     const alive = g.tributes.filter((t) => t.alive);
     if (!alive.length) return;
-    const target = this.rng.weighted(alive.map((t) => [t, 1 + t.kills * 2 + (t.hp < 45 ? 3 : 0)] as const));
+    const target = forced ?? this.rng.weighted(alive.map((t) => [t, 1 + t.kills * 2 + (t.hp < 45 ? 3 : 0)] as const));
     let x = target.x;
     let y = target.y;
     for (let tries = 0; tries < 30; tries++) {
@@ -167,7 +167,8 @@ export class Director {
     if (items.length < 2)
       items.push(this.rng.weighted([[I.TRIDENT, 2], [I.SPEAR, 3], [I.AXE, 3], [I.BOW, 2], [I.VEST, 3], [I.MEDKIT, 2]] as const));
     g.parachutes.push({ id: g.newId(), x, y, land: g.time + D.parachuteFall, items });
-    g.emit({ t: 'announce', key: 'sponsor', params: { d: target.district + 1 } });
+    if (byName) g.emit({ t: 'announce', key: 'sponsorBy', params: { d: target.district + 1, name: byName } });
+    else g.emit({ t: 'announce', key: 'sponsor', params: { d: target.district + 1 } });
   }
 
   /** Débogage uniquement : impose la cible des événements (mode Solo avec ?debug). */

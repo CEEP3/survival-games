@@ -147,3 +147,28 @@ select option { background: #1e1630; color: var(--text); }
 .end-actions { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
 .touch { position: absolute; inset: 0; pointer-events: none; }
 .touch > * { pointer-events: auto; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px 14px; font-size: 13px; }
+.stat-grid div { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
+.stat-grid b { color: var(--gold-light); }
+
+/* --- Contrôles tactiles --- */
+#ui > .game-dom { position: absolute; inset: 0; pointer-events: none; }
+.game-dom > * { pointer-events: auto; }
+.game-dom .chat-overlay { pointer-events: none; }
+.touch-ui { position: absolute; inset: 0; pointer-events: none; touch-action: none; }
+.touch-ui > * { pointer-events: auto; }
+.stick-zone { position: absolute; bottom: 0; width: 42%; height: 55%; touch-action: none; }
+.stick-zone.left { left: 0; }
+.stick-zone.right { right: 0; width: 38%; }
+.stick-base { position: absolute; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%;
+  border: 3px solid rgba(242,193,78,.55); background: rgba(20,13,28,.35); display: none; }
+.stick-base.on { display: block; }
+.stick-knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  border-radius: 50%; background: rgba(242,193,78,.75); border: 3px solid #140d1c; }
+.touch-btn { font: bold 12px var(--font); color: var(--text); background: rgba(30,22,48,.8); border: 2px solid var(--gold);
+  border-radius: 10px; padding: 10px 12px; min-width: 64px; touch-action: none; }
+.touch-btn:active { background: rgba(242,193,78,.5); }
+.touch-btn.small { min-width: 44px; padding: 8px 10px; }
+.touch-actions { position: absolute; right: 12px; bottom: 46%; display: grid; grid-template-columns: repeat(2, auto); gap: 8px; }
+.touch-spect { position: absolute; left: 50%; bottom: 18%; transform: translateX(-50%); display: flex; gap: 10px; }
+.touch-top { position: absolute; left: 8px; top: 104px; display: flex; gap: 8px; }

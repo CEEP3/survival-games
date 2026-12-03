@@ -13,7 +13,7 @@ export default defineConfig({
   resolve: { alias: { '@shared': r('../shared') } },
   server: {
     port: 5173,
-    proxy: { '/ws': { target: 'ws://localhost:3000', ws: true }, '/health': 'http://localhost:3000' },
+    proxy: { '/ws': { target: 'ws://localhost:3000', ws: true }, '/health': 'http://localhost:3000', '/leaderboard': 'http://localhost:3000' },
   },
   build: { outDir: r('../dist/public'), emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 2000 },
   worker: { format: 'es' },

@@ -112,3 +112,14 @@
   Railway / Docker / VPS, repères d'équilibrage.
 - Correctif : les dépendances avaient disparu de `package.json` (seul le verrou les gardait) ; `pixi.js` est
   passé en dépendance de développement puisque Vite l'intègre au bundle du client.
+
+## M12 — Bonus
+- **Contrôles tactiles** (écrans tactiles uniquement) : joystick de déplacement à gauche (poussé à fond = course),
+  joystick de visée à droite (poussé loin = attaque maintenue), boutons Esquive, Action, Lancer, Objet suivant,
+  Pause, Carte, Tributs ; en spectateur : Tribut précédent/suivant et Colis. Testé en émulation Pixel 7 paysage.
+- **Jetons de sponsor** : chaque Tribut éliminé reçoit 1 jeton par partie ; en spectateur, `P` (ou le bouton
+  Colis) fait parachuter un colis au Tribut suivi, annoncé à toute l'arène. Validé par le serveur (un seul jeton,
+  réservé aux spectateurs, cible vivante) ; test unitaire ajouté.
+- **Classement de session** (bouton trophée du menu) : vos parties dans cet onglet (tous modes, Solo compris) et
+  le top 10 du serveur depuis son démarrage (`GET /leaderboard`), classé par victoires, puis éliminations, puis
+  meilleure place.

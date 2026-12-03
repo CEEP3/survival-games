@@ -62,6 +62,8 @@ export const CONFIG = {
     viewHalfW: 24 * TILE, // boîte de visibilité réseau
     viewHalfH: 15 * TILE,
     endDelay: 4,
+    /** Jetons de sponsor donnés à chaque spectateur (Tribut éliminé) par partie. */
+    sponsorTokens: 1,
     reconnectTokenTtl: 15,
   },
   // --- Zone (paliers) ---------------------------------------------------------

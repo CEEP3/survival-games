@@ -15,11 +15,13 @@ import { ClientState, sampleAt } from './state';
 import { WorldRenderer } from './render';
 import { Hud } from './hud';
 import { InputState } from './input';
+import { TouchControls, isTouchDevice } from './touch';
 import { sfx, music, type SfxName } from '../audio/synth';
 import { fr, fmtTime } from '../i18n/fr';
 import { h, openModal, closeModal, btn, toast, pixText } from '../ui/dom';
 import { css, shade } from '../gfx/pixel';
 import { prefs } from '../settings';
+import { recordLocal } from '../ui/leaderboard';
 
 type StartMsg = Extract<ServerMsg, { t: 'start' }>;
 
@@ -42,6 +44,9 @@ export class GameSession implements Scene {
   private ended = false;
   private destroyed = false;
   private recap: { winner: number; stats: StatLine[] } | null = null;
+  private tokens = CONFIG.match.sponsorTokens;
+  private touch: TouchControls | null = null;
+  private wasSpect = false;
 
   constructor(
     private t: Transport,
@@ -64,6 +69,17 @@ export class GameSession implements Scene {
 
     this.input.attach(pixelApp.app.canvas);
     this.input.onKey = (code, e) => this.onKey(code, e);
+    if (isTouchDevice()) {
+      this.touch = new TouchControls(this.input, {
+        pause: () => this.togglePause(),
+        map: () => (this.hud.showMap = !this.hud.showMap),
+        board: (on) => (this.hud.showBoard = on),
+        prev: () => this.cycleSpectate(-1),
+        next: () => this.cycleSpectate(1),
+        sponsor: () => this.sponsor(),
+      });
+      this.dom.append(this.touch.el);
+    }
     music.play('game');
     if ((window as any).__debug) (window as any).__game = this;
   }
@@ -279,12 +295,32 @@ export class GameSession implements Scene {
         this.cycleSpectate(code === 'ArrowLeft' ? -1 : 1);
         return true;
       }
+      if (code === 'KeyP') {
+        this.sponsor();
+        return true;
+      }
       if (code === 'Enter' && this.t.kind === 'ws') {
         this.openChat();
         return true;
       }
     }
     return false;
+  }
+
+  /** Dépense un jeton : un colis descend vers le Tribut suivi. */
+  private sponsor() {
+    const s = this.st.snap;
+    if (!s || this.tokens <= 0 || s.phase !== 1 || this.st.dead.has(s.follow)) return;
+    this.tokens--;
+    this.t.sendJson({ t: 'sponsor', target: s.follow });
+    sfx('ui');
+  }
+
+  private sponsorHint(): string | null {
+    const s = this.st.snap;
+    if (!s || !this.st.spectating || this.tokens <= 0 || s.phase !== 1) return null;
+    const r = this.st.roster[s.follow];
+    return r ? fr.hud.sponsor(r.name, this.tokens) : null;
   }
 
   private cycleSpectate(d: number) {
@@ -377,6 +413,7 @@ export class GameSession implements Scene {
     }
     const { winner, stats } = this.recap;
     const mine = stats.find((s) => s.id === this.st.you);
+    if (mine) recordLocal(mine);
     const wr = this.st.roster[winner];
     const head = h(
       'div',
@@ -447,9 +484,13 @@ export class GameSession implements Scene {
     if (this.acc > DT * 4) this.acc = 0;
     this.alpha = this.acc / DT;
     st.decayCorrection(dt);
+    if (this.touch && st.spectating !== this.wasSpect) {
+      this.wasSpect = st.spectating;
+      this.touch.setSpectating(this.wasSpect);
+    }
     const local = st.canPredict() ? st.localPos(this.alpha) : null;
     this.world.render(dt, local, this.input.aim);
-    this.hud.update(dt, { prompt: this.prompt(local) });
+    this.hud.update(dt, { prompt: this.prompt(local), sponsor: this.sponsorHint() });
     this.ambient(dt, local);
   }
 
@@ -529,6 +570,7 @@ export class GameSession implements Scene {
   destroy() {
     this.destroyed = true;
     this.input.detach();
+    this.touch?.destroy();
     this.world.destroy();
     this.hud.destroy();
     this.dom.remove();

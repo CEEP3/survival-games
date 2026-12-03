@@ -19,6 +19,7 @@ export class InputState {
   touchMove: { x: number; y: number } | null = null;
   touchAim: number | null = null;
   touchAttack = false;
+  touchSprint = false;
   onKey: (code: string, e: KeyboardEvent) => boolean = () => false;
   onWheel: (dir: number) => void = () => {};
   private listeners: [string, EventListener, any?][] = [];
@@ -125,7 +126,7 @@ export class InputState {
     if (this.enabled) {
       if (this.left || this.touchAttack) buttons |= B_ATTACK;
       if (this.right) buttons |= B_ALT;
-      if (this.keys.has('sprint')) buttons |= B_SPRINT;
+      if (this.keys.has('sprint') || this.touchSprint) buttons |= B_SPRINT;
     }
     this.edges = 0;
     if (this.touchAim !== null) aim = this.touchAim;

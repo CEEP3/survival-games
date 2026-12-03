@@ -19,6 +19,7 @@ export interface HostClient {
   resetItems: boolean;
   connected: boolean;
   recapSent: boolean;
+  tokens: number;
 }
 
 const GLOBAL_EVENTS = new Set(['gong', 'cannon', 'announce', 'nightfall', 'zone', 'win', 'obj', 'chest']);
@@ -51,6 +52,7 @@ export class MatchHost {
   addClient(cid: string, tribute: number, send: (data: ArrayBuffer | string) => void) {
     const c: HostClient = {
       cid, tribute, send, queue: [], spectate: -1, known: new Map(), resetItems: true, connected: true, recapSent: false,
+      tokens: CONFIG.match.sponsorTokens,
     };
     this.clients.set(cid, c);
     const t = this.game.tributes[tribute];
@@ -90,6 +92,20 @@ export class MatchHost {
       const a = c.queue.shift()!;
       c.queue[0].buttons |= a.buttons & ~0x7;
     }
+  }
+
+  /** Un spectateur dépense un jeton pour envoyer un colis à un Tribut vivant. */
+  onSponsor(cid: string, target: number): boolean {
+    const c = this.clients.get(cid);
+    const g = this.game;
+    if (!c || c.tokens <= 0 || g.phase !== 'play') return false;
+    const me = g.tributes[c.tribute];
+    if (me && me.alive) return false;
+    const t = g.tributes[target];
+    if (!t || !t.alive) return false;
+    c.tokens--;
+    g.director.sponsor(t, me?.name ?? 'Un spectateur');
+    return true;
   }
 
   onSpectate(cid: string, target: number) {

@@ -73,6 +73,7 @@ self.onmessage = (ev: MessageEvent) => {
     if (!host) return;
     if (msg.t === 'pause') host.paused = msg.paused;
     else if (msg.t === 'spectate') host.onSpectate(CID, msg.target);
+    else if (msg.t === 'sponsor') host.onSponsor(CID, msg.target);
     else if (msg.t === 'leave') stop();
   }
 };

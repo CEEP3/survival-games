@@ -56,8 +56,12 @@ Puis <http://localhost:3000>. Le port se règle avec la variable `PORT`.
 | Échap | Pause (vraie pause en Solo) |
 | ← → (spectateur) | Changer de Tribut suivi |
 | Entrée (spectateur en ligne) | Chat des spectateurs |
+| P (spectateur) | Dépenser votre jeton de sponsor : un colis pour le Tribut suivi |
 
 La disposition AZERTY/QWERTY se choisit dans **Options** (AZERTY par défaut si le navigateur est en français).
+
+**Sur téléphone ou tablette** (en paysage) : joystick gauche pour se déplacer (poussé à fond pour courir),
+joystick droit pour viser (poussé loin pour attaquer), boutons Esquive, Action, Lancer et Objet suivant.
 
 ## Règles
 
@@ -76,6 +80,9 @@ La disposition AZERTY/QWERTY se choisit dans **Options** (AZERTY par défaut si 
 - **Organisateurs** : festin à la Corne, mur de feu, brume toxique, meute de créatures, éruption, blizzard, colis
   de sponsors parachutés.
 - **Canon** : chaque élimination est annoncée ; le nom du tueur reste secret pour les Tributs encore en vie.
+- **Spectateurs** : une fois éliminé, on suit les survivants, on discute avec les autres spectateurs (en ligne)
+  et on dispose d'un **jeton de sponsor** pour faire parachuter un colis au Tribut de son choix.
+- **Classement** (trophée du menu) : vos résultats de la session et le top 10 du serveur.
 
 ## Armes et objets
 

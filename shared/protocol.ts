@@ -38,6 +38,7 @@ export type ClientMsg =
   | { t: 'start' }
   | { t: 'chat'; text: string }
   | { t: 'spectate'; target: number }
+  | { t: 'sponsor'; target: number }
   | { t: 'leave' }
   | { t: 'pause'; paused: boolean }
   | { t: 'profile'; profile: Profile };

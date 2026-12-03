@@ -209,7 +209,7 @@ export class Hud {
     this.fallenT = 7;
   }
 
-  update(dt: number, opts: { prompt: string | null; ping?: number }) {
+  update(dt: number, opts: { prompt: string | null; sponsor?: string | null }) {
     this.time += dt;
     const st = this.st;
     const s = st.snap;
@@ -447,10 +447,16 @@ export class Hud {
       const l = label(fr.hud.spectating(fr0?.name ?? '?'), 0xc8d8ff);
       l.anchor.set(0.5, 0);
       l.position.set(W / 2, H - 80);
-      const hint = label(fr.hud.spectateHint, MUTED);
+      const hint = label(st.mode === 'solo' ? fr.hud.spectateHintSolo : fr.hud.spectateHint, MUTED);
       hint.anchor.set(0.5, 0);
       hint.position.set(W / 2, H - 69);
       this.center.addChild(l, hint);
+      if (opts.sponsor) {
+        const sp = label(opts.sponsor, Math.floor(this.time * 2) % 2 ? 0xffe070 : 0xfff0b0);
+        sp.anchor.set(0.5, 0);
+        sp.position.set(W / 2, H - 91);
+        this.center.addChild(sp);
+      }
     }
 
     // --- bandeaux ----------------------------------------------------------------

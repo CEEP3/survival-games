@@ -2,7 +2,17 @@
 import { randomBytes } from 'node:crypto';
 import { MatchHost, tickStats } from '@shared/host';
 import { CONFIG, MAX_TRIBUTES, TICK_RATE } from '@shared/config';
-import type { ClientMsg, LobbySettings, Profile, ServerMsg } from '@shared/protocol';
+import type { ClientMsg, LobbySettings, Profile, ServerMsg, StatLine } from '@shared/protocol';
+
+export interface LeaderEntry {
+  name: string;
+  district: number;
+  matches: number;
+  wins: number;
+  kills: number;
+  best: number;
+  at: number;
+}
 import { decodeInput } from '@shared/protocol';
 import { makeBotSetups } from '@shared/sim/setup';
 import { randomSeed } from '@shared/rng';
@@ -156,6 +166,14 @@ export class Room {
     this.loop = null;
     const host = this.host;
     if (host) this.manager.recordTick(host.maxTickMs);
+    // classement de session : uniquement les parties allées jusqu'au bout
+    if (host?.finished) {
+      const stats = host.game.stats();
+      for (const p of this.players) {
+        const line = stats.find((l) => l.id === p.tribute);
+        if (line && p.profile) this.manager.recordResult(p.token, p.profile.name, p.profile.district, line);
+      }
+    }
     // retirer les déconnectés
     for (const p of this.players.slice()) if (!p.connected) this.remove(p);
     for (const p of this.players) p.tribute = -1;
@@ -227,6 +245,33 @@ export class RoomManager {
   stop() {
     clearInterval(this.timer);
     for (const r of this.rooms.values()) r.dispose();
+  }
+
+  /** Classement de la session du serveur (en mémoire, par jeton de joueur). */
+  board = new Map<string, LeaderEntry>();
+  recordResult(token: string, name: string, district: number, line: StatLine) {
+    let e = this.board.get(token);
+    if (!e) {
+      e = { name, district, matches: 0, wins: 0, kills: 0, best: 99, at: 0 };
+      this.board.set(token, e);
+    }
+    e.name = name;
+    e.district = district;
+    e.matches++;
+    e.kills += line.kills;
+    if (line.placement === 1) e.wins++;
+    e.best = Math.min(e.best, line.placement);
+    e.at = Date.now();
+    if (this.board.size > 500) {
+      const oldest = [...this.board.entries()].sort((a, b) => a[1].at - b[1].at)[0];
+      this.board.delete(oldest[0]);
+    }
+  }
+  leaderboard(limit = 10): Omit<LeaderEntry, 'at'>[] {
+    return [...this.board.values()]
+      .sort((a, b) => b.wins - a.wins || b.kills - a.kills || a.best - b.best || b.matches - a.matches)
+      .slice(0, limit)
+      .map(({ at: _at, ...rest }) => rest);
   }
 
   recordTick(ms: number) {
@@ -374,6 +419,9 @@ export class RoomManager {
       }
       case 'chat':
         s.room?.chat(s, msg.text);
+        return;
+      case 'sponsor':
+        s.room?.host?.onSponsor(s.id, Number(msg.target));
         return;
       case 'spectate':
         if (s.room?.host) s.room.host.onSpectate(s.id, Number(msg.target));

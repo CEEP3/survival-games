@@ -30,6 +30,11 @@ const manager = new RoomManager((m) => console.log(`[${new Date().toISOString()}
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
+  if (url.pathname === '/leaderboard') {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify(manager.leaderboard()));
+    return;
+  }
   if (url.pathname === '/health') {
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify({ ok: true, uptime: Math.round((Date.now() - started) / 1000), ...manager.stats() }));

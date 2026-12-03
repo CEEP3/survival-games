@@ -269,3 +269,21 @@ describe('protocole', () => {
     expect(total / count).toBeLessThan(1500);
   });
 });
+
+describe('jetons de sponsor', () => {
+  it('un spectateur envoie un seul colis ; un Tribut vivant ne peut pas', () => {
+    const setups = makeBotSetups(7, 12, [human('Spectateur')]);
+    const host = new MatchHost('solo', { seed: 7, arcade: false, difficulty: 'normal' }, setups);
+    host.addClient('c', 0, () => {});
+    while (host.game.phase === 'pedestal') host.step();
+    const target = host.game.tributes.find((t) => t.id !== 0 && t.alive)!;
+    expect(host.onSponsor('c', target.id)).toBe(false); // encore en vie
+    host.game.damage(host.game.tributes[0], 500, -1, 'test', {});
+    host.step();
+    expect(host.game.tributes[0].alive).toBe(false);
+    const before = host.game.parachutes.length;
+    expect(host.onSponsor('c', target.id)).toBe(true);
+    expect(host.game.parachutes.length).toBe(before + 1);
+    expect(host.onSponsor('c', target.id)).toBe(false); // plus de jeton
+  });
+});

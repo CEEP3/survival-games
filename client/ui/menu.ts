@@ -9,6 +9,7 @@ import { itemAtlas } from '../gfx/items';
 import { css } from '../gfx/pixel';
 import type { LobbySettings, ServerMsg } from '@shared/protocol';
 import { sfx } from '../audio/synth';
+import { openLeaderboard, trophyIcon } from './leaderboard';
 
 export interface MenuActions {
   solo(): void;
@@ -67,7 +68,10 @@ export function buildMenu(actions: MenuActions, offline: boolean): HTMLElement {
   const options = h('button', { class: 'btn icon', title: fr.menu.options, onclick: click(openOptions) });
   options.append(gearIcon());
 
-  const bar = h('div', { class: 'tribute-bar' }, portrait, h('div', { class: 'name-box inset' }, name), pill, arsenal, options);
+  const board = h('button', { class: 'btn icon', title: fr.board.button, onclick: click(() => openLeaderboard(!offline)) });
+  board.append(trophyIcon());
+
+  const bar = h('div', { class: 'tribute-bar' }, portrait, h('div', { class: 'name-box inset' }, name), pill, arsenal, board, options);
   const menu = h('div', { class: 'menu' }, grid, bar);
   if (offline) menu.append(h('div', { class: 'offline-note' }, fr.menu.offline));
 
