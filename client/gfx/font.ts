@@ -118,7 +118,7 @@ function glyph(ch: string): Glyph | null {
 }
 
 function expand(str: string): string {
-  return str.replace(/œ/g, 'oe').replace(/Œ/g, 'OE').replace(/ | /g, ' ');
+  return str.replace(/œ/g, 'oe').replace(/Œ/g, 'OE').replace(/\u00a0|\u202f/g, ' ');
 }
 
 export function measure(str: string, scale = 1): number {

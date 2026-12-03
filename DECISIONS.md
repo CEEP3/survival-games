@@ -28,3 +28,14 @@ Points non précisés dans le cahier des charges, et choix retenus (les plus sim
 - **Buissons** : la machette ou la hache peut faire tomber des baies (rouges ou noires).
 - **Esquive** : rend invulnérable aux projectiles pendant sa durée (0,18 s).
 - Pendant l'utilisation d'un objet, on se déplace à 50 % ; pendant la charge de l'arc, à 75 %.
+
+## Interface
+- Les menus et modales sont en **DOM** (accessibles, saisie de texte native) avec des cadres pixel 9-slice générés
+  en code (`border-image`) ; les titres et libellés de boutons sont rendus avec la police bitmap. Le texte courant des
+  fiches utilise une police monospace système.
+- Le monde, l'écran d'accueil et le HUD sont rendus par PixiJS à une **résolution interne d'environ 480×270**,
+  agrandie d'un facteur entier choisi selon la hauteur de la fenêtre.
+- **Disposition du clavier** : l'option AZERTY/QWERTY change les touches de déplacement (ZQSD / WASD, via
+  `KeyboardEvent.key`) ; les flèches fonctionnent toujours. Par défaut, AZERTY si la langue du navigateur est le
+  français.
+- Le Dressing propose 4 orientations (le profil gauche est le miroir du profil droit).

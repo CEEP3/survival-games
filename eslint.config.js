@@ -16,4 +16,9 @@ export default tseslint.config(
       'prefer-const': 'warn',
     },
   },
+  {
+    // code de dessin pixel : les expressions en séquence `a(), b()` y sont courantes
+    files: ['client/gfx/**/*.ts', 'client/ui/**/*.ts'],
+    rules: { '@typescript-eslint/no-unused-expressions': 'off' },
+  },
 );

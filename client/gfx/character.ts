@@ -95,7 +95,7 @@ const r = (x0: number, y0: number, x1: number, y1: number, c: number) => {
 
 // --- Cheveux ---------------------------------------------------------------------
 function hairBack(L: Look, dir: Dir, b: number) {
-  const { h, H } = L;
+  const { H } = L;
   if (dir === 0) {
     if (L.hair === 2) {
       r(3, 5 + b, 3, 13 + b, H);
