@@ -1,0 +1,8 @@
+# Blueprint Render (https://render.com) : New → Blueprint → choisir ce dépôt.
+services:
+  - type: web
+    name: survival-games
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true

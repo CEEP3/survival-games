@@ -102,3 +102,13 @@
 - Texte du mode spectateur placé au-dessus des emplacements, flèches ← → ajoutées à la police.
 - Options effectivement appliquées en jeu : volumes (général, musique, effets), secousses, densité des particules,
   chiffres de dégâts, disposition du clavier.
+
+## M11 — Déploiement
+- `Dockerfile` multi-étapes (Node 22 Alpine) : l'image finale ne contient que `dist/` et `ws` (276 Ko de
+  dépendances), tourne en utilisateur non root et déclare un `HEALTHCHECK` sur `/health`. Construite et testée.
+- `render.yaml` (Blueprint Render) et `fly.toml` (Fly.io, arrêt automatique quand personne ne joue) ; Railway
+  utilise directement le Dockerfile.
+- README : présentation, contrôles, règles, armes, architecture, scripts, guide de déploiement Render / Fly /
+  Railway / Docker / VPS, repères d'équilibrage.
+- Correctif : les dépendances avaient disparu de `package.json` (seul le verrou les gardait) ; `pixi.js` est
+  passé en dépendance de développement puisque Vite l'intègre au bundle du client.
