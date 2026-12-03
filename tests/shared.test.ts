@@ -10,7 +10,7 @@ import { Rng } from '@shared/rng';
 import { Simplex } from '@shared/noise';
 import { decodeInput, decodeSnapshot, encodeInput } from '@shared/protocol';
 import { MatchHost } from '@shared/host';
-import type { PlayerSetup } from '@shared/sim/types';
+import { B_ATTACK, B_ATTACK_EDGE, type PlayerSetup } from '@shared/sim/types';
 
 const human = (name = 'Testeur'): PlayerSetup => ({
   name, district: 0, appearance: randomAppearance(new Rng(1)), isBot: false,
@@ -83,6 +83,19 @@ describe('dégâts et armure', () => {
     g.damage(t, 10, -3, 'zone', { silent: true });
     expect(t.armor).toBe(50);
     expect(t.hp).toBe(90);
+  });
+  it('un coup de mêlée ne touche qu’une cible (la plus proche dans l’arc)', () => {
+    const g = newGame();
+    skipPedestal(g);
+    const [a, b, c] = g.tributes;
+    b.x = a.x + 9;
+    b.y = a.y;
+    c.x = a.x + 12;
+    c.y = a.y + 4;
+    g.setInput(a.id, { seq: 1, mx: 0, my: 0, aim: 0, buttons: B_ATTACK | B_ATTACK_EDGE, slot: 0 });
+    g.step();
+    expect(b.hp).toBeLessThan(100);
+    expect(c.hp).toBe(100);
   });
   it('pas de dégâts pendant les piédestaux', () => {
     const g = newGame();

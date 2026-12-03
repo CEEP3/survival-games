@@ -54,6 +54,20 @@ self.onmessage = (ev: MessageEvent) => {
     start(d.profile, d.seed >>> 0, d.difficulty ?? 'normal');
     return;
   }
+  // outil de débogage (?debug) : déclencher un événement des Organisateurs ciblant le joueur
+  if (typeof d === 'object' && d && d.t === 'debug-event' && host) {
+    const g = host.game;
+    g.director.forceTarget = g.tributes[0];
+    g.director.trigger(String(d.ev));
+    g.director.forceTarget = null;
+    return;
+  }
+  if (typeof d === 'object' && d && d.t === 'debug-tp' && host) {
+    const me = host.game.tributes[0];
+    me.x = Number(d.x);
+    me.y = Number(d.y);
+    return;
+  }
   if (typeof d === 'string') {
     const msg = JSON.parse(d) as ClientMsg;
     if (!host) return;

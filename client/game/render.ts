@@ -682,7 +682,7 @@ export class WorldRenderer {
             const x = hz.x - hz.dy * s0 - hz.dx * d * 10;
             const y = hz.y + hz.dx * s0 - hz.dy * d * 10;
             if (Math.abs(x - this.cam.x) > this.w / 2 + 20 || Math.abs(y - this.cam.y) > this.h / 2 + 20) continue;
-            const f = Math.floor(this.time * 10 + s0 + d) % 3;
+            const f = (((Math.floor(this.time * 10 + s0 + d) % 3) + 3) % 3) as 0 | 1 | 2;
             const s = this.temp('flame', effects()[`flame${f}`].tex, this.fx);
             s.anchor.set(0.5, 1);
             s.position.set(Math.round(x), Math.round(y + 4));

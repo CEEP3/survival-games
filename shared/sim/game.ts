@@ -456,24 +456,33 @@ export class Game {
     const ca = Math.cos(t.aim);
     const sa = Math.sin(t.aim);
     const kb = item === I.AXE ? CB.axeKnockback : item === I.FISTS ? 60 : CB.knockback * 0.5;
+    // Une seule cible : la plus proche dans l'arc (Tribut ou créature). Sans cela, un coup au milieu de la mêlée
+    // de la Corne touchait tout le monde à la fois et décimait la moitié des Tributs en quelques secondes.
+    const inArc = (dx: number, dy: number, d: number) => d <= 4 || Math.acos(Math.max(-1, Math.min(1, (dx * ca + dy * sa) / d))) <= CB.meleeArc;
+    let best: Tribute | null = null;
+    let bestMutt: Mutt | null = null;
+    let bestD = Infinity;
     for (const o of this.tributes) {
       if (o === t || !o.alive) continue;
       const dx = o.x - t.x;
       const dy = o.y - t.y;
       const d = Math.sqrt(dx * dx + dy * dy);
-      if (d > reach + C.radius) continue;
-      if (d > 4 && Math.acos(Math.max(-1, Math.min(1, (dx * ca + dy * sa) / d))) > CB.meleeArc) continue;
+      if (d > reach + C.radius || d >= bestD || !inArc(dx, dy, d)) continue;
       if (!this.clearShot(t.x, t.y, o.x, o.y)) continue;
-      this.damage(o, def.damage!, t.id, item === I.FISTS ? 'fists' : def.key, { kbx: ca * kb, kby: sa * kb });
+      best = o;
+      bestD = d;
     }
     for (const m of this.mutts) {
       const dx = m.x - t.x;
       const dy = m.y - t.y;
       const d = Math.sqrt(dx * dx + dy * dy);
-      if (d > reach + 6) continue;
-      if (d > 4 && Math.acos(Math.max(-1, Math.min(1, (dx * ca + dy * sa) / d))) > CB.meleeArc) continue;
-      this.damageMutt(m, def.damage!, t.id, ca * kb, sa * kb);
+      if (d > reach + 6 || d >= bestD || !inArc(dx, dy, d)) continue;
+      best = null;
+      bestMutt = m;
+      bestD = d;
     }
+    if (best) this.damage(best, def.damage!, t.id, item === I.FISTS ? 'fists' : def.key, { kbx: ca * kb, kby: sa * kb });
+    else if (bestMutt) this.damageMutt(bestMutt, def.damage!, t.id, ca * kb, sa * kb);
     // Interaction avec le décor
     if (item === I.MACHETE || item === I.AXE) {
       for (const dist of [10, 18]) {

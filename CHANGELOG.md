@@ -82,3 +82,13 @@
 - Ouverture des parties : pendant les 12 premières secondes, les bots pillent la Corne et ne combattent que
   leur agresseur (ou, pour les fonceurs armés, un Tribut au contact). Un joueur immobile garde en moyenne 82 PV
   après 11 s, contre 51 avant.
+
+## M9 — Organisateurs de l'arène
+- Vérification visuelle de chaque événement (festin, mur de feu, brume toxique, meute, éruption, blizzard, pluie de
+  colis) grâce à un outil de débogage du Solo (`?debug`) qui déclenche un événement ciblant le joueur.
+- Correction : le mur de feu plantait le rendu (indice d'image de flamme négatif).
+- Équilibrage : un coup de mêlée ne touche plus que la cible la plus proche dans l'arc. Avant, un seul coup au
+  milieu de la Corne pouvait toucher 5 Tributs et la moitié de l'arène tombait dans les 5 premières secondes
+  (test unitaire ajouté).
+- Fil des éliminations : les morts dues à l'arène (feu, zone, lave…) affichent leur cause ; seul le nom des
+  tueurs reste secret pour les Tributs vivants.

@@ -170,7 +170,11 @@ export class Director {
     g.emit({ t: 'announce', key: 'sponsor', params: { d: target.district + 1 } });
   }
 
+  /** Débogage uniquement : impose la cible des événements (mode Solo avec ?debug). */
+  forceTarget: Tribute | null = null;
+
   private pickPassive(filter?: (t: Tribute) => boolean): Tribute | null {
+    if (this.forceTarget?.alive) return this.forceTarget;
     const alive = this.game.tributes.filter((t) => t.alive && (!filter || filter(t)));
     if (!alive.length) return null;
     alive.sort((a, b) => a.damageDealt + a.kills * 40 - (b.damageDealt + b.kills * 40));
