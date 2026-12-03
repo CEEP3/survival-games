@@ -291,7 +291,9 @@ export function openPrivate(hd: LobbyHandlers, initialCode?: string) {
   );
   body.append(choose);
 
+  let currentCode: string | null = null;
   function renderLobby(msg: Extract<ServerMsg, { t: 'lobby' }>) {
+    currentCode = msg.code;
     if (!lobbyEl) {
       choose.remove();
       lobbyEl = h('div', {});
@@ -379,6 +381,7 @@ export function openPrivate(hd: LobbyHandlers, initialCode?: string) {
   return {
     close: () => closeModal(m.el),
     lobby: renderLobby,
+    code: () => currentCode,
     chat(from: string, text: string, channel: string) {
       const line = h('div', {}, channel === 'system' ? h('span', { class: 'sys' }, text) : h('span', {}, h('span', { class: 'from' }, from + ' : '), text));
       chatLog.append(line);

@@ -77,3 +77,8 @@
 - `npm run bots:load` : lance le vrai serveur et connecte 12 clients WebSocket par salon qui jouent au hasard à
   20 Hz ; échoue si le p99 du tick dépasse 5 ms. Résultat de référence : 4 salons × 12 joueurs, tick moyen
   ≈ 0,4 ms, p99 ≈ 1,9 ms.
+- Lien d'invitation `?room=` : l'invité rejoint directement le salon (le paramètre était effacé trop tôt) ;
+  « Rejouer » ramène dans le même salon.
+- Ouverture des parties : pendant les 12 premières secondes, les bots pillent la Corne et ne combattent que
+  leur agresseur (ou, pour les fonceurs armés, un Tribut au contact). Un joueur immobile garde en moyenne 82 PV
+  après 11 s, contre 51 avant.

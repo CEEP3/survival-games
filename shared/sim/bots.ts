@@ -121,10 +121,15 @@ export class BotBrain {
     const vr = game.viewRadius(t.x, t.y, BC.viewRange);
     let enemy: Tribute | null = null;
     let enemyD = Infinity;
+    if (t.lastHitBy >= 0 && now - t.lastHitTime < 3) this.lastAttacker = t.lastHitBy;
+    // ouverture : on ne voit comme ennemis que son agresseur (et, pour un fonceur armé, qui est au contact)
+    const opening = game.playTime < BC.openingGrace;
+    const armed = opening && t.inv.some((s) => weaponScore(s.id) > weaponScore(I.FISTS));
     for (const o of game.tributes) {
       if (!o.alive || o.id === t.id) continue;
       if (!game.canSee(t.x, t.y, vr, o)) continue;
       const d = Math.hypot(o.x - t.x, o.y - t.y);
+      if (opening && o.id !== this.lastAttacker && !(this.profile === 'rusher' && armed && d < 2.5 * TILE)) continue;
       let score = d;
       if (this.profile === 'rusher') score = d * 0.8;
       if (o.id === this.target) score *= 0.6;
@@ -135,7 +140,6 @@ export class BotBrain {
         enemy = o;
       }
     }
-    if (t.lastHitBy >= 0 && now - t.lastHitTime < 3) this.lastAttacker = t.lastHitBy;
     let mutt: Mutt | null = null;
     for (const m of game.mutts) {
       const d = Math.hypot(m.x - t.x, m.y - t.y);
@@ -463,7 +467,7 @@ export class BotBrain {
         this.state = 'fight';
         return;
       }
-      if (enemyD < 7 * TILE) {
+      if (enemyD < 7 * TILE && pt >= BC.openingGrace) {
         this.state = 'flee';
         return;
       }

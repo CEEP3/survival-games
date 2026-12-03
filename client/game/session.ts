@@ -65,7 +65,7 @@ export class GameSession implements Scene {
     this.input.attach(pixelApp.app.canvas);
     this.input.onKey = (code, e) => this.onKey(code, e);
     music.play('game');
-    if (location.search.includes('debug')) (window as any).__game = this;
+    if ((window as any).__debug) (window as any).__game = this;
   }
 
   // ---------------------------------------------------------------------------

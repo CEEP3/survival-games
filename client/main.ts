@@ -17,6 +17,9 @@ let title: TitleScene | null = null;
 let ws: WsTransport | null = null;
 let offline = false;
 let inGame = false;
+// paramètres d'URL lus une fois au chargement (l'URL est nettoyée ensuite)
+const QUERY = new URLSearchParams(location.search);
+if (QUERY.has('debug')) (window as any).__debug = true;
 
 function profile(): Profile {
   return { name: playerName(), district: prefs.district, appearance: prefs.appearance };
@@ -139,7 +142,7 @@ async function startPrivate(code?: string) {
     else if (msg.t === 'chat') modal.chat(msg.from, msg.text, msg.channel);
     else if (msg.t === 'error') modal.error(msg.msg);
     else if (msg.t === 'start') {
-      const roomCode = new URLSearchParams(location.search).get('room') ?? undefined;
+      const roomCode = modal.code() ?? undefined;
       enterGame(conn, msg, () => {
         // Rejouer : revenir dans le même salon
         showMenu();
@@ -174,7 +177,7 @@ async function boot() {
   };
   window.addEventListener('pointerdown', unlock);
   window.addEventListener('keydown', unlock);
-  const room = new URLSearchParams(location.search).get('room');
+  const room = QUERY.get('room');
   if (room && !offline) startPrivate(room.toUpperCase());
   void sfx;
 }

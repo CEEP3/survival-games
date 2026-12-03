@@ -141,6 +141,9 @@ export const CONFIG = {
   bots: {
     viewRange: 15 * TILE,
     decisionInterval: 0.3,
+    /** Ouverture : pendant ces secondes après le gong, les bots pillent la Corne et ne se battent que s'ils sont attaqués
+     *  (ou, pour les fonceurs armés, au contact). Évite qu'un débutant immobile tombe en quelques secondes. */
+    openingGrace: 12,
     maxPathsPerTick: 2,
     pathNodeBudget: 2600,
     chaseGiveUp: 20 * TILE,
