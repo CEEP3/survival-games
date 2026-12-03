@@ -13,6 +13,7 @@ export const fr = {
     district: (n: number) => `District ${n}`,
     soloHint: '1 Tribut contre 11 bots — fonctionne hors ligne',
     offline: 'Serveur injoignable : le mode Solo reste disponible.',
+    staticNote: 'Version web : mode Solo. Le multijoueur demande le serveur du jeu (voir le README).',
   },
   board: {
     title: 'CLASSEMENT',

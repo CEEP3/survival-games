@@ -73,7 +73,7 @@ export function buildMenu(actions: MenuActions, offline: boolean): HTMLElement {
 
   const bar = h('div', { class: 'tribute-bar' }, portrait, h('div', { class: 'name-box inset' }, name), pill, arsenal, board, options);
   const menu = h('div', { class: 'menu' }, grid, bar);
-  if (offline) menu.append(h('div', { class: 'offline-note' }, fr.menu.offline));
+  if (offline) menu.append(h('div', { class: 'offline-note' }, import.meta.env.VITE_STATIC ? fr.menu.staticNote : fr.menu.offline));
 
   function refreshPortrait() {
     const c = portraitCanvas(prefs.appearance, prefs.district, 3);

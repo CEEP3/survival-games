@@ -162,7 +162,9 @@ async function boot() {
     return;
   }
   // le serveur est-il joignable ? (sinon : mode hors ligne, Solo seulement)
-  try {
+  // version statique (GitHub Pages) : pas de serveur de jeu, Solo uniquement
+  if (import.meta.env.VITE_STATIC) offline = true;
+  else try {
     const r = await fetch('/health', { cache: 'no-store', signal: AbortSignal.timeout?.(2500) });
     offline = !r.ok;
   } catch {
