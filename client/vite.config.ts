@@ -8,8 +8,9 @@ const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url),
 
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  // GitHub Pages sert le jeu dans un sous-dossier (/survival-games/) : BASE_PATH le précise au build
-  base: process.env.BASE_PATH ?? '/',
+  // Chemins relatifs par défaut : le jeu marche à la racine comme dans un sous-dossier
+  // (/survival/ derrière Caddy, préversions /preview/…/). BASE_PATH peut toujours l'imposer au build.
+  base: process.env.BASE_PATH ?? './',
   root: r('.'),
   publicDir: false,
   resolve: { alias: { '@shared': r('../shared') } },
