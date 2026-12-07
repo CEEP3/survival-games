@@ -27,8 +27,10 @@ export class WsTransport implements Transport {
   private retrying = false;
 
   static url() {
-    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    return `${proto}://${location.host}/ws`;
+    // Relatif à la page : marche aussi quand le jeu est servi dans un sous-dossier
+    const u = new URL('ws', location.href);
+    u.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return u.href;
   }
 
   connect(profile: Profile, timeoutMs = 5000): Promise<void> {

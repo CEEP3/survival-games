@@ -98,7 +98,7 @@ export async function openLeaderboard(online: boolean) {
   openModal(L.title, body, { wide: true });
   if (!online) return;
   try {
-    const r = await fetch('/leaderboard', { cache: 'no-store' });
+    const r = await fetch('leaderboard', { cache: 'no-store' });
     const rows = (await r.json()) as Entry[];
     serverBox.innerHTML = '';
     if (!rows.length) {
