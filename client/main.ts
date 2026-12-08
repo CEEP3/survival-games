@@ -1,4 +1,6 @@
 // Point d'entrée : écran d'accueil, menus, lancement des parties (Solo / Partie Rapide / Salon Privé).
+// En premier : récupérer les données venues de l'ancienne adresse, avant que progress.ts et settings.ts les lisent.
+import './demenagement';
 import { pixelApp } from './app';
 import { TitleScene } from './scenes/title';
 import { installFrames, h, closeAllModals, toast } from './ui/dom';
