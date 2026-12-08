@@ -249,7 +249,7 @@ export const fr = {
     noHost: 'Aucun salon ouvert avec ce code. Vérifiez le code, ou demandez à l’hôte de rouvrir le salon.',
     p2pFailed: 'Connexion directe impossible avec l’hôte (réseau trop restrictif, par ex. certains réseaux mobiles ou d’entreprise). Essayez un autre réseau.',
     signalDown: 'Le service de mise en relation est injoignable. Réessayez dans un instant.',
-    signalMissing: 'La table de mise en relation est absente de Supabase (voir le README).',
+    signalMissing: 'La mise en relation est absente du serveur (voir le README).',
   },
 };
 

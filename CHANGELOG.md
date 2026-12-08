@@ -172,3 +172,8 @@
   si on quitte après élimination).
 - **Code de sauvegarde** à copier/importer pour garder sa progression sur un autre appareil.
 - Le joueur qui élimine un Tribut voit désormais son propre nom dans le fil des éliminations.
+
+## Mise en relation par le serveur de la maison
+- Salons privés sans serveur de jeu (mode `?p2p`) : la mise en relation passe par la collection `survival_salons`
+  de PocketBase, sur le serveur de la maison, au lieu de la table `ricochet_messages` de Supabase. Messages reçus en
+  direct, vérification par seconde en secours, ménage après 6 heures (`serveur/`).
