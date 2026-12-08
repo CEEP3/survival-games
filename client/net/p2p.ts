@@ -2,7 +2,7 @@
 // - l'hôte fait tourner la logique du serveur dans un Web Worker (room.worker.ts) et joue lui-même par un transport
 //   local ;
 // - les invités se connectent directement à son navigateur par WebRTC (canal de données fiable et ordonné) ;
-// - la mise en relation (offre/réponse WebRTC) passe par Supabase (signal.ts), quelques messages seulement.
+// - la mise en relation (offre/réponse WebRTC) passe par PocketBase, sur le serveur de la maison (signal.ts), quelques messages seulement.
 import type { ClientMsg, Profile, ServerMsg } from '@shared/protocol';
 import type { Transport } from './transport';
 import type { FromWorker, ToWorker } from './room.worker';

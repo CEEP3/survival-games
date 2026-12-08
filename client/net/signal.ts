@@ -1,15 +1,16 @@
-// Mise en relation des navigateurs (signalisation WebRTC) à travers une table de messages Supabase, lue toutes les
-// secondes par de simples requêtes web, comme Ricochet. Seuls quelques messages passent par là (demande d'entrée,
-// offre et réponse WebRTC) : la partie elle-même circule ensuite directement entre navigateurs.
+// Mise en relation des navigateurs (signalisation WebRTC) à travers la collection `survival_salons` de PocketBase,
+// sur le serveur de la maison. Seuls quelques messages passent par là (demande d'entrée, offre et réponse WebRTC) :
+// la partie elle-même circule ensuite directement entre navigateurs.
 //
-// La table est celle de Ricochet (`ricochet_messages`, codes de 4 caractères) : aucune installation de plus.
-// Chaque message porte `app: 'sg'` pour ignorer ceux de Ricochet si un code venait à être partagé.
+// Les messages arrivent en direct (temps réel de PocketBase) ; une vérification toutes les secondes reste en
+// secours si le direct est coupé. On ne lit que les messages de son salon (`?code=XXXX`).
+// PocketBase est servi à la racine du serveur (`/pb/api/`), pour le jeu comme pour ses préversions.
 
-const SUPABASE_URL = 'https://dyrmbcckbwqzycmqgwuf.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_MocVokSgC4FXklYDqzKXWA_1RdV79XT'; // clé publique, faite pour être dans le site
-const MSG_URL = SUPABASE_URL + '/rest/v1/ricochet_messages';
-const APP = 'sg';
+const PB_URL = '/pb/api';
+const COLLECTION = 'survival_salons';
+const MSG_URL = PB_URL + '/collections/' + COLLECTION + '/records';
 const POLL_MS = 1000;
+const POLL_LIVE_MS = 5000; // quand le direct marche, simple filet de sécurité
 
 export const P2P_CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const P2P_CODE_LENGTH = 4;
@@ -45,24 +46,16 @@ function newId(): string {
   return Array.from(a, (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 14);
 }
 
-async function sbFetch(query: string, opts: RequestInit = {}): Promise<any> {
+async function pbFetch(url: string, opts: RequestInit = {}): Promise<any> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 10000);
   try {
-    const r = await fetch(MSG_URL + query, {
-      ...opts,
-      signal: ctl.signal,
-      headers: {
-        apikey: SUPABASE_KEY,
-        'Content-Type': 'application/json',
-        ...(opts.method === 'POST' ? { Prefer: 'return=minimal' } : {}),
-      },
-    });
+    const r = await fetch(url, { ...opts, signal: ctl.signal, headers: { 'Content-Type': 'application/json' } });
     if (!r.ok) {
       const body = await r.text().catch(() => '');
-      throw new SignalError(`HTTP ${r.status}`, r.status === 404 || /ricochet_messages/.test(body) ? 'missing' : 'network');
+      throw new SignalError(`HTTP ${r.status}`, r.status === 404 && /collection/i.test(body) ? 'missing' : 'network');
     }
-    return opts.method === 'POST' ? null : r.json();
+    return r.status === 204 ? null : r.json();
   } catch (e) {
     if (e instanceof SignalError) throw e;
     throw new SignalError(String(e), 'network');
@@ -71,57 +64,106 @@ async function sbFetch(query: string, opts: RequestInit = {}): Promise<any> {
   }
 }
 
-class SupabaseSignal implements Signal {
+/** Date au format de PocketBase (« 2026-12-08 19:23:44.722Z »). */
+const pbDate = (ms: number) => new Date(ms).toISOString().replace('T', ' ');
+
+interface Row {
+  id: string;
+  sender: string;
+  payload: any;
+  created: string;
+}
+
+class ServerSignal implements Signal {
   readonly me = newId();
   onMessage: (from: string, msg: SignalMsg) => void = () => {};
-  private lastId = 0;
+  private since = '';
+  private seen = new Set<string>();
   private alive = true;
+  private live = false;
+  private es: EventSource | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private fails = 0;
 
   constructor(private code: string) {}
 
+  private list(filter: string, sort: string, perPage: number): Promise<{ items: Row[] }> {
+    const q = new URLSearchParams({ code: this.code, sort, perPage: String(perPage), skipTotal: '1' });
+    if (filter) q.set('filter', filter);
+    return pbFetch(MSG_URL + '?' + q);
+  }
+
   async open() {
-    const last = await sbFetch(`?code=eq.${this.code}&select=id&order=id.desc&limit=1`);
-    this.lastId = last[0]?.id ?? 0;
+    // Les messages déjà présents ne sont pas pour nous : on part du plus récent.
+    const last = await this.list('', '-created', 1);
+    this.since = last.items[0]?.created ?? '';
+    if (this.since) for (const r of (await this.list(`created>='${this.since}'`, 'created', 50)).items) this.seen.add(r.id);
+    this.connectLive();
     this.poll();
+  }
+
+  private handle(r: Row) {
+    if (this.seen.has(r.id)) return;
+    this.seen.add(r.id);
+    if (r.created > this.since) this.since = r.created;
+    const p = r.payload;
+    if (!this.alive || r.sender === this.me || !p) return;
+    if (p.to && p.to !== this.me) return;
+    this.onMessage(r.sender, { k: p.k, to: p.to, sdp: p.sdp });
+  }
+
+  /** Temps réel : flux d'événements de PocketBase, abonné aux seuls messages du salon. */
+  private connectLive() {
+    if (typeof EventSource === 'undefined') return;
+    const es = new EventSource(PB_URL + '/realtime');
+    this.es = es;
+    es.addEventListener('PB_CONNECT', (ev) => {
+      const clientId = JSON.parse((ev as MessageEvent).data).clientId;
+      const topic = COLLECTION + '?options=' + encodeURIComponent(JSON.stringify({ query: { code: this.code } }));
+      pbFetch(PB_URL + '/realtime', { method: 'POST', body: JSON.stringify({ clientId, subscriptions: [topic] }) })
+        .then(() => {
+          this.live = true;
+        })
+        .catch(() => {
+          this.live = false;
+        });
+    });
+    es.addEventListener(COLLECTION, (ev) => {
+      const d = JSON.parse((ev as MessageEvent).data);
+      if (d.action === 'create' && d.record) this.handle(d.record);
+    });
+    es.onerror = () => {
+      this.live = false; // EventSource se reconnecte tout seul ; la vérification par seconde prend le relais
+    };
   }
 
   private poll = async () => {
     if (!this.alive) return;
     try {
-      const rows: { id: number; sender: string; payload: any }[] = await sbFetch(
-        `?code=eq.${this.code}&id=gt.${this.lastId}&select=id,sender,payload&order=id.asc&limit=50`,
-      );
+      const filter = this.since ? `created>='${this.since}'` : '';
+      for (const r of (await this.list(filter, 'created', 50)).items) this.handle(r);
       this.fails = 0;
-      for (const r of rows) {
-        this.lastId = Math.max(this.lastId, r.id);
-        const p = r.payload;
-        if (!this.alive || r.sender === this.me || !p || p.app !== APP) continue;
-        if (p.to && p.to !== this.me) continue;
-        this.onMessage(r.sender, { k: p.k, to: p.to, sdp: p.sdp });
-      }
     } catch {
       this.fails++;
     }
-    if (this.alive) this.timer = setTimeout(this.poll, POLL_MS * Math.min(4, 1 + this.fails));
+    if (this.alive) this.timer = setTimeout(this.poll, this.live ? POLL_LIVE_MS : POLL_MS * Math.min(4, 1 + this.fails));
   };
 
   async send(msg: SignalMsg) {
-    await sbFetch('', {
+    await pbFetch(MSG_URL, {
       method: 'POST',
-      body: JSON.stringify({ code: this.code, sender: this.me, payload: { app: APP, ...msg } }),
+      body: JSON.stringify({ code: this.code, sender: this.me, payload: { ...msg } }),
     });
   }
 
   async busy() {
-    const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
-    const rows = await sbFetch(`?code=eq.${this.code}&created_at=gt.${encodeURIComponent(since)}&select=id&limit=1`);
-    return rows.length > 0;
+    const rows = await this.list(`created>='${pbDate(Date.now() - 30 * 60 * 1000)}'`, '-created', 1);
+    return rows.items.length > 0;
   }
 
   close() {
     this.alive = false;
+    this.es?.close();
     if (this.timer) clearTimeout(this.timer);
   }
 }
@@ -154,7 +196,7 @@ class LocalSignal implements Signal {
 
 export async function openSignal(code: string): Promise<Signal> {
   const local = new URLSearchParams(location.search).get('signal') === 'local' || (window as any).__localSignal;
-  const s = local ? new LocalSignal(code) : new SupabaseSignal(code);
+  const s = local ? new LocalSignal(code) : new ServerSignal(code);
   await s.open();
   return s;
 }
