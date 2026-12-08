@@ -117,24 +117,34 @@ class ServerSignal implements Signal {
     if (typeof EventSource === 'undefined') return;
     const es = new EventSource(PB_URL + '/realtime');
     this.es = es;
+    // PocketBase nomme les événements d'après l'abonnement complet (options comprises)
+    const topic = COLLECTION + '?options=' + encodeURIComponent(JSON.stringify({ query: { code: this.code } }));
     es.addEventListener('PB_CONNECT', (ev) => {
       const clientId = JSON.parse((ev as MessageEvent).data).clientId;
-      const topic = COLLECTION + '?options=' + encodeURIComponent(JSON.stringify({ query: { code: this.code } }));
       pbFetch(PB_URL + '/realtime', { method: 'POST', body: JSON.stringify({ clientId, subscriptions: [topic] }) })
         .then(() => {
           this.live = true;
+          void this.catchUp(); // rien ne se perd pendant le branchement du direct
         })
         .catch(() => {
           this.live = false;
         });
     });
-    es.addEventListener(COLLECTION, (ev) => {
+    es.addEventListener(topic, (ev) => {
       const d = JSON.parse((ev as MessageEvent).data);
       if (d.action === 'create' && d.record) this.handle(d.record);
     });
     es.onerror = () => {
       this.live = false; // EventSource se reconnecte tout seul ; la vérification par seconde prend le relais
     };
+  }
+
+  private async catchUp() {
+    try {
+      for (const r of (await this.list(this.since ? `created>='${this.since}'` : '', 'created', 50)).items) this.handle(r);
+    } catch {
+      /* la vérification régulière rattrapera */
+    }
   }
 
   private poll = async () => {
