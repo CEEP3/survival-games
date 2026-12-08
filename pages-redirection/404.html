@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survival Games : L'Arène a déménagé</title>
+<noscript><meta http-equiv="refresh" content="0; url=https://serveur.tail43c9a7.ts.net/survival/"></noscript>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 34rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5 }
+  #secours { display: none; border: 2px solid #c80; border-radius: 8px; padding: .5rem 1rem; margin-top: 1rem }
+  button { font: inherit; padding: .5rem 1rem; cursor: pointer }
+</style>
+</head>
+<body>
+<h1>Survival Games : L'Arène a déménagé</h1>
+<p id="etat">Passage à la nouvelle adresse…</p>
+<p>Nouvelle adresse : <a id="lien" href="https://serveur.tail43c9a7.ts.net/survival/">https://serveur.tail43c9a7.ts.net/survival/</a></p>
+<div id="secours">
+  <p><strong>Tes données sont trop grosses pour suivre toutes seules.</strong> Télécharge-les, puis importe-les sur la
+  nouvelle adresse.</p>
+  <p><button id="telecharger">Télécharger mes données</button></p>
+  <p id="aide"></p>
+  <p><a href="https://serveur.tail43c9a7.ts.net/survival/">Continuer vers la nouvelle adresse</a></p>
+</div>
+<script>
+// Redirection vers le serveur CEEP3, en emportant les données enregistrées sur cet appareil pour l'ancienne
+// adresse. Elles voyagent dans la fin de l'adresse (#ceep3-demenagement=…) : le navigateur ne l'envoie à aucun
+// serveur, et la nouvelle adresse l'efface dès qu'elle a récupéré les données.
+(function () {
+  var NEUF = 'https://serveur.tail43c9a7.ts.net/survival/', BASE = '/survival-games/', LIMITE = 500000;
+  // Progression (XP, niveaux, skins) et réglages de Survival Games sur l'ancienne adresse
+  var SANS_COMPRESSION = true; // quelques centaines de caractères : le jeu les lit sans attendre
+  function collecter() {
+    var progress = null, prefs = null;
+    try { progress = localStorage.getItem('survival-games.progress.v1'); prefs = localStorage.getItem('survival-games.prefs.v1'); } catch (e) {}
+    return Promise.resolve(progress || prefs ? { app: 'survival-games', progress: progress, prefs: prefs } : null);
+  }
+  // Secours : le « code de sauvegarde » du jeu (SG1-…)
+  function versFichier(o) {
+    var b64 = btoa(unescape(encodeURIComponent(o.progress || '{}'))), h = 2166136261;
+    for (var i = 0; i < b64.length; i++) h = Math.imul(h ^ b64.charCodeAt(i), 16777619);
+    return 'SG1-' + b64 + '-' + (h >>> 0).toString(36);
+  }
+  var FICHIER = 'survival-games-code-de-sauvegarde.txt', AIDE = 'Dans le jeu, ouvre PROGRESSION, partie « Sauvegarde » : colle le contenu de ce fichier puis clique sur « Importer ».';
+
+  function base64url(octets) {
+    var s = '', i;
+    for (i = 0; i < octets.length; i += 0x8000) s += String.fromCharCode.apply(null, octets.subarray(i, i + 0x8000));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function emballer(o) {
+    var octets = new TextEncoder().encode(JSON.stringify(o));
+    if (typeof SANS_COMPRESSION !== 'undefined' || !window.CompressionStream) return Promise.resolve('j.' + base64url(octets));
+    var flux = new Blob([octets]).stream().pipeThrough(new CompressionStream('gzip'));
+    return new Response(flux).arrayBuffer().then(function (b) { return 'z.' + base64url(new Uint8Array(b)); });
+  }
+  function secours(o) {
+    document.getElementById('etat').textContent = '';
+    document.getElementById('secours').style.display = 'block';
+    document.getElementById('aide').textContent = AIDE;
+    document.getElementById('telecharger').onclick = function () {
+      var contenu = typeof versFichier === 'function' ? versFichier(o) : JSON.stringify(o, null, 1);
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([contenu], { type: 'application/octet-stream' }));
+      a.download = FICHIER; a.click();
+    };
+  }
+
+  // Sans données : garder la fin de l'adresse (#…, ?…, sous-page)
+  var p = location.pathname, reste = '';
+  if (p.toLowerCase().indexOf(BASE.toLowerCase()) === 0) reste = p.slice(BASE.length);
+  var cible = NEUF + reste + location.search + location.hash;
+
+  collecter().then(function (o) {
+    if (!o) return location.replace(cible);
+    return emballer(o).then(function (colis) {
+      if (colis.length > LIMITE) return secours(o);
+      location.replace(NEUF + '#ceep3-demenagement=' + colis);
+    });
+  }).catch(function () { location.replace(cible); });
+})();
+</script>
+</body>
+</html>
